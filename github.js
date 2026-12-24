@@ -1,0 +1,47 @@
+// PWA storage. Reads the private data repository through GitHub's API, keeps a copy on the phone, and starts the sync job.
+// It offers the same db calls the pages already use, so the rest of the app does not know the difference.
+(() => {
+  const API = 'https://api.github.com', K = 'run-pwa'; let cfg = {}; try { cfg = JSON.parse(localStorage.getItem(K)) || {}; } catch { }
+  const idb = new Promise(ok => { const r = indexedDB.open('run-pwa', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); });
+  const op = async (m, f) => { const d = await idb; if (!d) return null; return new Promise(ok => { const t = d.transaction('f', m), q = f(t.objectStore('f')); t.oncomplete = () => ok(q?.result ?? null); t.onerror = t.onabort = () => ok(null); }); };
+  const load = k => op('readonly', s => s.get(k)), save = (k, v) => op('readwrite', s => s.put(v, k));
+  const FAIL = { 401: 'GitHub 金鑰無效或過期，請到設定重新填寫。', 403: 'GitHub 金鑰的權限不夠，請檢查 Contents 和 Actions 權限。', 404: '找不到資料 repo，請檢查名稱和金鑰權限。' };
+  async function gh(path, o = {}) {
+    let r; try { r = await fetch(API + '/repos/' + cfg.repo + path, { ...o, cache: 'no-store', headers: { Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...o.headers } }); } catch { throw Object.assign(new Error('目前沒有網路。'), { offline: 1 }); }
+    if (!r.ok) throw Object.assign(new Error(FAIL[r.status] || `GitHub 回應 ${r.status}`), { status: r.status }); return r;
+  }
+  let D = {}, userSha = null, stale = false; // D: path -> document
+  const b64 = s => { const u = new TextEncoder().encode(s); let o = ''; for (let i = 0; i < u.length; i += 8192) o += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(o); };
+  async function pull() {
+    let list, files = {}; stale = false;
+    try { list = (await (await gh('/contents/data')).json()).filter(f => f.name.endsWith('.json')).map(f => ({ n: f.name, sha: f.sha })); await save('list', list); }
+    catch (e) { if (!e.offline) throw e; list = await load('list'); if (!list) throw e; stale = true; }
+    await Promise.all(list.map(async f => { const c = await load('f:' + f.n); if (c && c.sha === f.sha) { files[f.n] = c.d; return; } if (stale) { if (c) files[f.n] = c.d; return; } const d = await (await gh('/contents/data/' + f.n, { headers: { Accept: 'application/vnd.github.raw+json' } })).json(); files[f.n] = d; await save('f:' + f.n, { sha: f.sha, d }); }));
+    const N = {}; for (const n in files) { if (n.startsWith('runs-')) N['pack/' + n.slice(5, -5)] = { runs: files[n] }; else if (n === 'health.json') for (const d in files[n]) (N['health/' + d.slice(0, 7)] ||= { days: {} }).days[d] = files[n][d]; else if (n === 'user.json' || n === 'state.json') Object.assign(N, files[n]); }
+    let seen; try { seen = +localStorage.getItem(K + ':seen') || 0; } catch { } if (N['config/state']) N['config/state'].seen = seen; D = N; userSha = list.find(f => f.n === 'user.json')?.sha || null;
+  }
+  // settings and segments live in user.json, which only this app writes
+  const mine = p => /^(segs\/|config\/(main|wx)$)/.test(p); let chain = Promise.resolve();
+  const write = (p, d) => chain = chain.catch(() => { }).then(async () => {
+    for (let i = 0; ; i++) {
+      const doc = {}; for (const k in D) if (mine(k)) doc[k] = D[k]; if (d === undefined) delete doc[p]; else doc[p] = d;
+      try { const r = await (await gh('/contents/data/user.json', { method: 'PUT', body: JSON.stringify({ message: '更新設定', content: b64(JSON.stringify(doc)), ...(userSha ? { sha: userSha } : {}) }) })).json(); userSha = r.content.sha; if (d === undefined) delete D[p]; else D[p] = d; await save('f:user.json', { sha: userSha, d: doc }); const l = await load('list'); if (l) { const f = l.find(x => x.n === 'user.json'); if (f) f.sha = userSha; else l.push({ n: 'user.json', sha: userSha }); await save('list', l); } return; }
+      catch (e) { if ((e.status !== 409 && e.status !== 422) || i) throw e; await pull(); }
+    }
+  });
+  const snap = (id, d) => ({ id, exists: d !== undefined, data: () => d, metadata: { fromCache: stale } });
+  const doc = p => ({ get: async () => snap(p.split('/').pop(), D[p]), set: async d => { d = JSON.parse(JSON.stringify(d)); if (mine(p)) await write(p, d); else { D[p] = d; if (d.seen) try { localStorage.setItem(K + ':seen', d.seen); } catch { } } }, delete: async () => { if (mine(p)) await write(p, undefined); else delete D[p]; }, onSnapshot: () => () => { } });
+  const collection = c => ({ limit() { return this; }, doc: i => doc(c + '/' + i), get: async () => ({ docs: Object.keys(D).filter(k => k.startsWith(c + '/')).map(k => snap(k.slice(c.length + 1), D[k])) }) });
+  const wait = ms => new Promise(k => setTimeout(k, ms));
+  window.PWA = {
+    get cfg() { return { repo: cfg.repo, on: !!cfg.token }; }, get stale() { return stale; }, pull,
+    async connect(repo, token) { const old = cfg; cfg = { repo: repo.trim().replace(/^https:\/\/github\.com\//, '').replace(/\/$/, ''), token: token.trim() }; try { await pull(); localStorage.setItem(K, JSON.stringify(cfg)); } catch (e) { cfg = old; throw e; } },
+    async disconnect() { localStorage.removeItem(K); cfg = {}; D = {}; await op('readwrite', s => s.clear()); },
+    async sync(say) {
+      const wf = '/actions/workflows/sync.yml', recent = async () => (await (await gh(wf + '/runs?event=workflow_dispatch&per_page=5')).json()).workflow_runs || []; say('請 GitHub 去抓 Garmin 資料…'); const old = new Set((await recent()).map(x => x.id)); await gh(wf + '/dispatches', { method: 'POST', body: '{"ref":"main"}' });
+      let run = null; for (let i = 0; i < (window.PWA_TRIES || 75); i++) { await wait(window.PWA_WAIT || 4000); const r = (await recent()).filter(x => !old.has(x.id)).pop(); if (r && r.status !== run?.status) { run = r; if (r.status === 'in_progress') say('正在抓 Garmin 資料…'); } if (r?.status === 'completed') { if (r.conclusion !== 'success') throw new Error('這次沒抓成功。多半是 Garmin 登入過期或太頻繁，詳情在資料 repo 的 Actions 頁。'); await pull(); return; } } throw new Error('等太久了，稍後再打開看看。');
+    }
+  };
+  window.claude = { use: async n => { if (n !== 'db' || !cfg.token) return null; await pull(); return { doc, collection }; } };
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+})();

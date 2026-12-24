@@ -1,0 +1,40 @@
+{
+ "name": "跑步進步",
+ "short_name": "跑步進步",
+ "description": "同路段與體能進步分析",
+ "lang": "zh-Hant",
+ "id": "./",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#b5341a",
+ "theme_color": "#b5341a",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "路段",
+   "url": "./#routes"
+  },
+  {
+   "name": "紀錄",
+   "url": "./#runs"
+  }
+ ]
+}
