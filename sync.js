@@ -74,6 +74,17 @@ async function syncHealth(end) {
 function rediscover() { return new Promise((ok, no) => { const w = new Worker('worker.js'), t = setTimeout(() => { w.terminate(); no(new Error('計算太久')); }, 90000); w.onmessage = e => { clearTimeout(t); w.terminate(); ok(e.data); }; w.onerror = e => { clearTimeout(t); no(new Error(e.message || '計算失敗')); }; w.postMessage({ tracks: S.runs.filter(r => r.k && isRun(r)).map(r => r.k) }); }); }
 const overlap = (a, b) => { const n = a.la.filter((v, i) => b.la.some((w, j) => Math.abs(w - v) < 45 && Math.abs(b.lo[j] - a.lo[i]) < 45)).length; return n / a.la.length; };
 const autoName = g => { const n = g.la.length - 1, y = g.la[n] - g.la[0], x = g.lo[n] - g.lo[0], w = ['東', '東北', '北', '西北', '西', '西南', '南', '東南'][(Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8]; return g.loop ? `繞圈 ${(g.len / 1000).toFixed(1)} 公里` : `往${w} ${(g.len / 1000).toFixed(1)} 公里`; };
+// PWA: give automatic segments the names of the streets they follow, one gentle lookup at a time
+async function nameSegs() {
+  if (!window.PWA || PWA.stale || nameSegs.on) return; nameSegs.on = true; let n = 0;
+  try {
+    for (const s of S.segs.filter(x => x.auto && !x.named && /^(往|繞圈)/.test(x.name)).slice(0, 8)) {
+      const k = s.la.length - 1, at = s.loop ? [[avg(s.la), avg(s.lo)]] : [.12, .5, .88].map(f => [s.la[Math.round(k * f)], s.lo[Math.round(k * f)]]), R = [];
+      for (const [y, x] of at) { const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=zh-TW&lat=${(y / 1e5).toFixed(5)}&lon=${(x / 1e5).toFixed(5)}`); if (!r.ok) return; const j = await r.json(), a = j.address || {}; R.push(s.loop ? a.park || a.leisure || a.road : a.road || a.park || a.pedestrian); await new Promise(z => setTimeout(z, window.PWA_WAIT || 1200)); }
+      const u = [...new Set(R.filter(Boolean))], km = (s.len / 1000).toFixed(1); if (!S.segs.includes(s)) return; const { id, ...d } = s; await Sync.db.doc('segs/' + id).set({ ...d, named: 1, ...(u.length ? { name: (s.loop ? `${u[0]}繞圈` : u.length > 1 ? `${u[0]}到${u[u.length - 1]}` : u[0]).slice(0, 24) + ` ${km} 公里` } : {}) }); n++;
+    }
+  } catch { } finally { nameSegs.on = false; if (n) await loadAll(); }
+}
 async function maybeRediscover(force) {
   const n = gps().length; if (!force && n - (S.state.seen || 0) < 6) return 0; if (force) say('尋找重複跑過的路段…'); const found = await rediscover(); let add = 0;
   for (const g of found) { if (g.n < 4 || S.segs.some(s => Math.abs(s.len / g.len - 1) < .15 && overlap(g, s) > .7)) continue; const id = 'auto-' + Date.now().toString(36) + add; await Sync.db.doc('segs/' + id).set({ ...g, name: autoName(g), auto: 1, made: iso(todayT()) }); add++; }

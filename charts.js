@@ -5,11 +5,11 @@ const showTip = (html, x, y) => { tipEl.innerHTML = html; tipEl.hidden = false; 
 const hideTip = () => { tipEl.hidden = true; };
 addEventListener('scroll', hideTip, { passive: true });
 function ticks(a, b, n, steps) { const raw = (b - a) / n || 1; let st = steps ? steps.find(s => s >= raw) || steps[steps.length - 1] : null; if (!st) { const p = 10 ** Math.floor(Math.log10(raw)); st = [1, 2, 5, 10].map(k => k * p).find(s => s >= raw); } const o = []; for (let v = Math.ceil(a / st) * st; v <= b + 1e-9; v += st) o.push(v); return o; }
-const TSTEP = [5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
+const TSTEP = [5, 10, 15, 30, 60, 90, 120, 180, 300, 600, 900, 1800, 3600];
 const charts = new Map(), ro = new ResizeObserver(l => { for (const e of l) { const c = charts.get(e.target); if (c && Math.abs(c.w - e.target.clientWidth) > 2) draw(e.target); } });
 /* spec: {h, label, time, inv, y0, y1, fmt, dur, xnum, xf, series:[{kind,color,pts:[[x,y,tip,id,y2]],w,r,op,dash}], ref:[{y,text}], xmin,xmax} */
 function chart(el, spec) { if (!el) return; charts.set(el, { spec, w: 0 }); ro.observe(el); draw(el); }
-function dropCharts() { for (const el of charts.keys()) if (!el.isConnected) { ro.unobserve(el); charts.delete(el); } }
+function dropCharts() { window.streetMap?.sweep(); for (const el of charts.keys()) if (!el.isConnected) { ro.unobserve(el); charts.delete(el); } }
 function draw(el) {
   const c = charts.get(el), s = c.spec, W = c.w = el.clientWidth, H = s.h || 240; if (!W) return;
   const all = s.series.flatMap(q => q.pts), L = 46, R = 14, Tp = 14, B = 26; if (!all.length) { el.innerHTML = `<p class="none">${esc(s.empty || '還沒有足夠的資料')}</p>`; return; }
@@ -39,7 +39,8 @@ function draw(el) {
   if (hit.some(h => h[2][3])) svg.style.cursor = 'pointer';
 }
 // Track drawing: tracks = [{la,lo,color,w,op}] in 1e-5 degrees
-function trackMap(el, tracks, { h = 300, pad = 18, box, marks = [], grad, plain, runner } = {}) {
+function trackMap(el, tracks, { h = 300, pad = 18, box, marks = [], grad, plain, runner, keep } = {}) {
+  if (window.streetMap && !plain) return streetMap(el, tracks, { h, box, marks, grad, keep });
   const W = el.clientWidth || 300, pts = box || tracks; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const t of pts) for (let i = 0; i < t.la.length; i++) { a = Math.min(a, t.la[i]); b = Math.max(b, t.la[i]); c = Math.min(c, t.lo[i]); d = Math.max(d, t.lo[i]); }
   const k = Math.cos((a + b) / 2e5 * Math.PI / 180), z = Math.min((W - 2 * pad) / ((d - c) * k || 1), (h - 2 * pad) / (b - a || 1)), ox = (W - (d - c) * k * z) / 2, oy = (h - (b - a) * z) / 2, X = v => (ox + (v - c) * k * z).toFixed(1), Y = v => (oy + (b - v) * z).toFixed(1);
   const path = (t, s = 0, e = t.la.length - 1) => { let p = ''; for (let i = s; i <= e; i++) p += (i > s ? 'L' : 'M') + X(t.lo[i]) + ' ' + Y(t.la[i]); return p; };
