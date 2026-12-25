@@ -1,0 +1,12 @@
+== https://openapi.kcg.gov.tw/Api/Service/Get/b4dd9c40-9027-4125-8666-06bef1756092
+curl: (28) Connection timed out after 30001 milliseconds
+000 0 30.001321
+
+== https://khh.travel/zh-tw/OpenData/EventNgisXML
+200 114550 2.055232
+<XML_Head Listname="2" Language="C" Orgname="397000000A" Updatetime="2026/12/25 13:30:49">
+  <Infos>
+    <Info Id="C2_397000000A_007098" Status="2" Name="高雄跨年晚會 ✦ 2026雄嗨趴" Description="無" Particpation="一般民眾" Location="to see the official site" Add="高雄市806前鎮�
+== https://tdx.transportdata.tw/api/basic/v2/Bike/Availability/City/Kaohsiung?%24top=3&%24format=JSON
+401 22 0.925038
+Valid API Key Required
