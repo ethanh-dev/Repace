@@ -12,14 +12,16 @@ function chart(el, spec) { if (!el) return; charts.set(el, { spec, w: 0 }); ro.o
 function dropCharts() { window.streetMap?.sweep(); for (const el of charts.keys()) if (!el.isConnected) { ro.unobserve(el); charts.delete(el); } }
 function draw(el) {
   const c = charts.get(el), s = c.spec, W = c.w = el.clientWidth, H = s.h || 240; if (!W) return;
-  const all = s.series.flatMap(q => q.pts), L = 46, R = 14, Tp = 14, B = 26; if (!all.length) { el.innerHTML = `<p class="none">${esc(s.empty || '還沒有足夠的資料')}</p>`; return; }
+  const all = s.series.flatMap(q => q.pts), L = 46, R = 14, Tp = s.split ? 20 : 14, B = 26; if (!all.length) { el.innerHTML = `<p class="none">${esc(s.empty || '還沒有足夠的資料')}</p>`; return; }
   let x0 = s.xmin ?? Math.min(...all.map(p => p[0])), x1 = s.xmax ?? Math.max(...all.map(p => p[0])); if (x0 === x1) { x0 -= s.xnum ? 1 : 3 * DAY; x1 += s.xnum ? 1 : 3 * DAY; }
   const bars = s.series.some(q => q.kind === 'bar'), ys = all.flatMap(p => p[4] != null ? [p[1], p[4]] : [p[1]]).concat((s.ref || []).map(r => r.y));
   let y0 = s.y0 ?? Math.min(...ys), y1 = s.y1 ?? Math.max(...ys); if (bars) y0 = 0; const pad = (y1 - y0 || 1) * .08; if (s.y0 == null && !bars) y0 -= pad; if (s.y1 == null) y1 += pad;
   const slot = bars ? (W - L - R) / Math.max(1, Math.round((x1 - x0) / (s.step || 7 * DAY)) + 1) : 0, px = bars ? slot / 2 : 6, X = v => L + px + (v - x0) / (x1 - x0) * (W - L - R - 2 * px), Y = v => { const k = (v - y0) / (y1 - y0); return Tp + (s.inv ? k : 1 - k) * (H - Tp - B); };
   const f = s.fmt || (v => Math.round(v * 10) / 10); let o = '';
   for (const t of ticks(y0, y1, 4, s.dur ? TSTEP : null)) o += `<line x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}" class="grid"/><text x="${L - 7}" y="${Y(t) + 4}" class="ax" text-anchor="end">${esc(f(t))}</text>`;
-  if (s.xnum) for (const t of ticks(x0, x1, Math.max(2, Math.min(8, W / 90)))) o += `<text x="${X(t)}" y="${H - 7}" class="ax" text-anchor="middle">${esc((s.xf || (v => v))(t))}</text>`;
+  if (s.split) o += `<line x1="${X(s.split.x)}" x2="${X(s.split.x)}" y1="${Tp}" y2="${H - B}" class="ref"/><text x="${X(s.split.x)}" y="${Tp - 2}" class="ax" text-anchor="middle">${esc(s.split.text)}</text>`;
+  if (s.xt) { const e = Math.ceil(s.xt.length / Math.max(2, W / 60)); s.xt.forEach(([t, n], i) => { if ((s.xt.length - 1 - i) % e === 0) o += `<text x="${X(t)}" y="${H - 7}" class="ax" text-anchor="middle">${esc(n)}</text>`; }); }
+  else if (s.xnum) for (const t of ticks(x0, x1, Math.max(2, Math.min(8, W / 90)))) o += `<text x="${X(t)}" y="${H - 7}" class="ax" text-anchor="middle">${esc((s.xf || (v => v))(t))}</text>`;
   else { const span = (x1 - x0) / DAY, n = Math.max(2, Math.floor(W / 78)); if (span > 75) { let k = 0; const d = new Date(x0), ms = []; for (let t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); t <= x1; t = Date.UTC(new Date(t).getUTCFullYear(), new Date(t).getUTCMonth() + 1, 1)) ms.push(t); const e = Math.ceil(ms.length / n); for (const t of ms) if (k++ % e === 0) o += `<text x="${X(t)}" y="${H - 7}" class="ax" text-anchor="middle">${new Date(t).getUTCMonth() + 1} 月</text>`; } else { const st = Math.max(1, Math.ceil(span / n)); for (let t = x0; t <= x1; t += st * DAY) o += `<text x="${X(t)}" y="${H - 7}" class="ax" text-anchor="middle">${md(t)}</text>`; } }
   for (const r of s.ref || []) o += `<line x1="${L}" x2="${W - R}" y1="${Y(r.y)}" y2="${Y(r.y)}" class="ref"/><text x="${W - R}" y="${Y(r.y) - 5}" class="ax strong" text-anchor="end">${esc(r.text)}</text>`;
   const hit = [];
@@ -28,6 +30,7 @@ function draw(el) {
     if (q.kind === 'line' && P.length) o += `<path d="${P.map((p, i) => (i && !(q.gap && p[0] - P[i - 1][0] > q.gap) ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${col}" stroke-width="${q.w || 2}" stroke-linejoin="round" stroke-linecap="round" ${q.dash ? 'stroke-dasharray="5 5"' : ''} opacity="${q.op || 1}"/>`;
     if (q.kind === 'band' && P.length) o += `<path d="${P.map((p, i) => (i ? 'L' : 'M') + X(p[0]) + ' ' + Y(p[1])).join('')}${[...P].reverse().map(p => 'L' + X(p[0]) + ' ' + Y(p[4])).join('')}Z" fill="${col}" opacity=".14"/>`;
     if (q.kind === 'dot') for (const p of P) o += `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${q.r || 4}" fill="${q.open ? 'var(--card)' : col}" stroke="${q.open ? col : 'var(--card)'}" stroke-width="${q.open ? 1.8 : 1}" opacity="${q.op || 1}"/>`;
+    if (q.tags && P.length * 52 < W) for (const p of P) o += `<text x="${X(p[0]).toFixed(1)}" y="${(Y(p[1]) - 13).toFixed(1)}" class="ptag" text-anchor="middle">${esc(f(p[1]))}</text>`;
     if (q.kind === 'bar') for (const p of P) { const y = Y(p[1]), y2 = Y(p[4] ?? 0), w = Math.max(2, Math.min(34, slot - Math.max(2, slot * .24))), h = Math.max(0, y2 - y - (p[4] ? 2 : 0)), r = Math.min(4, w / 2, h); if (h > 0) o += `<path d="M${X(p[0]) - w / 2} ${y + h}v${-(h - r)}q0 ${-r} ${r} ${-r}h${w - 2 * r}q${r} 0 ${r} ${r}v${h - r}z" fill="${col}" opacity="${q.op || 1}"/>`; }
     for (const p of P) if (p[2]) hit.push([X(p[0]), bars ? null : Y(p[1]), p, col]);
   }
