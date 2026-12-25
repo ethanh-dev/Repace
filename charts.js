@@ -39,7 +39,7 @@ function draw(el) {
   if (hit.some(h => h[2][3])) svg.style.cursor = 'pointer';
 }
 // Track drawing: tracks = [{la,lo,color,w,op}] in 1e-5 degrees
-function trackMap(el, tracks, { h = 300, pad = 18, box, marks = [], grad, plain, runner, keep } = {}) {
+function trackMap(el, tracks, { h = 300, pad = 18, box, marks = [], grad, plain, keep } = {}) {
   if (window.streetMap && !plain) return streetMap(el, tracks, { h, box, marks, grad, keep });
   const W = el.clientWidth || 300, pts = box || tracks; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const t of pts) for (let i = 0; i < t.la.length; i++) { a = Math.min(a, t.la[i]); b = Math.max(b, t.la[i]); c = Math.min(c, t.lo[i]); d = Math.max(d, t.lo[i]); }
   const k = Math.cos((a + b) / 2e5 * Math.PI / 180), z = Math.min((W - 2 * pad) / ((d - c) * k || 1), (h - 2 * pad) / (b - a || 1)), ox = (W - (d - c) * k * z) / 2, oy = (h - (b - a) * z) / 2, X = v => (ox + (v - c) * k * z).toFixed(1), Y = v => (oy + (b - v) * z).toFixed(1);
@@ -48,7 +48,6 @@ function trackMap(el, tracks, { h = 300, pad = 18, box, marks = [], grad, plain,
   if (grad) for (const g of grad.parts) o += `<path d="${path(grad.t, g.s, g.e)}" fill="none" stroke="${g.color}" stroke-width="4" stroke-linecap="round"/>`;
   for (const m of marks) o += `<circle cx="${X(m.lo)}" cy="${Y(m.la)}" r="${m.r || 6}" fill="${m.fill || 'var(--card)'}" stroke="${m.color || 'var(--ink)'}" stroke-width="2.5"/>${m.text ? `<text x="${+X(m.lo) + (+X(m.lo) > W - 60 ? -11 : 11)}" y="${+Y(m.la) + 5}" text-anchor="${+X(m.lo) > W - 60 ? 'end' : 'start'}" class="mk">${esc(m.text)}</text>` : ''}`;
   const m100 = z / 1.11195 * 1000, len = [50, 100, 200, 500, 1000, 2000, 5000].filter(v => v * m100 / 1000 < W / 3).pop() || 50, bw = len * m100 / 1000;
-  if (runner && !matchMedia('(prefers-reduced-motion:reduce)').matches) o += `<g><circle r="13" fill="#fff" opacity=".28"/><circle r="6.5" fill="#fff" stroke="#a22d15" stroke-width="2.5"/><animateMotion dur="26s" repeatCount="indefinite" path="${path(runner)}Z"/></g>`;
   if (!plain) o += `<g class="scale"><path d="M${W - 14 - bw} ${h - 12}h${bw}" stroke="currentColor" stroke-width="2"/><text x="${W - 14}" y="${h - 18}" text-anchor="end">${len >= 1000 ? len / 1000 + ' 公里' : len + ' 公尺'}</text></g>`;
   el.innerHTML = `<svg width="${W}" height="${h}" role="img" aria-label="路線圖，上方為北">${o}</svg>`;
 }
