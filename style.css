@@ -96,3 +96,4 @@ th,td{padding-inline:5px}.hide{display:none}.form{grid-template-columns:repeat(2
 @media(max-width:860px) and (min-width:701px){nav a{padding:0 9px}nav svg{display:none}}
 @media(max-width:700px){.wr{grid-template-columns:44px minmax(0,1fr) 62px;gap:8px}.cells{gap:1px}.cells i{height:24px;border-radius:2px}.wt th{white-space:normal}.wt td,.wt th{padding-inline:3px}}
 .foot{margin-top:22px;font-size:14px;color:var(--mute)}
+.editing .more{margin-top:16px}
