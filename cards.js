@@ -73,6 +73,7 @@ const TILES = {
   week: { n: '本週跑量', s: '離每週目標還差多少', g: '跑步', to: 'fitness-weekkm', h: () => { const w = weeks(), x = w[w.length - 1], t = S.cfg.goals?.weekly || 30, k = x?.km || 0; return num(k.toFixed(1), 'km', k >= t ? `目標 ${t}，已達成` : `目標 ${t}，還差 ${(t - k).toFixed(1)}`, k >= t ? 'good' : '', meter(k / t)); } },
   weekkm: { n: '每週跑量', s: '近 12 週的長條圖', g: '跑步', w: 1, to: 'fitness-weekkm', h: () => { const w = weeks().slice(-12); return w.length ? num(avg(w.slice(-5, -1).map(x => x.km))?.toFixed(1) ?? '–', 'km', '前 4 週平均', '', spark(w.map(x => x.km), { bar: 1 })) : ''; } },
   month: { n: '本月跑量', s: '和上個月比', g: '跑步', to: 'fitness-month', h: () => { const d = new Date(todayT()), y = d.getUTCFullYear(), m = d.getUTCMonth(), K = i => iso(Date.UTC(y, m - i, 1)).slice(0, 7), v = [5, 4, 3, 2, 1, 0].map(i => jog().filter(r => r.a.s.startsWith(K(i))).reduce((a, r) => a + r.a.D / 1000, 0)); return num(v[5].toFixed(1), 'km', `上個月 ${v[4].toFixed(1)}`, '', spark(v, { bar: 1 })); } },
+  crowd: { n: '現在的人潮', s: '常跑的路段人多不多', g: '路段', to: 'crowd', h: () => crowdTile() },
   recent: { n: '最近 5 次跑步', s: '點一下看詳情', g: '跑步', w: 2, to: 'runs', h: () => jog().length ? runRows([...jog()].reverse().slice(0, 5)) : '' },
   calendar: { n: '跑步月曆', s: '哪天有跑、跑多遠', g: '跑步', w: 2, to: 'runs', h: () => jog().length ? '<div class="scroll ch x"></div>' : '', d: r => calendar(X(r)) },
   aero: { n: `心率 ${HR_REF} 的配速`, s: '越快代表體能越好', g: '體能', to: 'fitness-aero', h: () => { const q = steady().filter(x => watch(x.r) === era()).map(x => atHR(x, HR_REF)); if (q.length < 3) return ''; const v = med(q.slice(-5)), p = q.length > 9 ? med(q.slice(-10, -5)) : null, d = p == null ? 0 : v - p; return num(pc(v), '/km', p == null ? '最近 5 次' : `比前 5 次${Math.abs(d) < 5 ? '差不多' : chg(d)}`, Math.abs(d) < 5 ? '' : d < 0 ? 'good' : 'bad', spark(q.slice(-20), { inv: 1 })); } },
@@ -94,10 +95,10 @@ const TILES = {
   steps: { n: '步數', s: '每天走多少', g: '恢復', to: 'recovery-steps', h: daily('steps', '步', { f: v => Math.round(v).toLocaleString(), bar: 1 }) },
 };
 const tile = id => { id = String(id); if (Object.hasOwn(TILES, id)) return TILES[id]; const s = id.startsWith('seg:') && S.segs.find(x => x.id === id.slice(4)); return s ? { n: s.name, s: '以前和現在比', g: '路段', to: 'seg-' + s.id, h: () => { const c = segNow(s), b = byRun(efforts(s)); return b.length ? num(pc(c ? c.vb : b[b.length - 1].med), '', c ? c.short : '次數還不夠比較', c?.k === 'flat' ? '' : c?.k, spark(b.slice(-20).map(x => x.med), { inv: 1 })) : ''; } } : null; };
-const HOME = ['status', 'last', 'week', 'aero', 'load', 'sleep', 'hrv', 'vo2'];
+const HOME = ['status', 'last', 'week', 'crowd', 'aero', 'load', 'sleep', 'hrv', 'vo2'];
 // layouts saved before the tiles existed
 const OLD = { goals: ['week', 'long', 'easy'], notes: ['load', 'sleep', 'hrv'], trend: ['status'], change: [], sessions: [] };
-const homeIds = () => { const c = S.cfg, l = Array.isArray(c.home) ? c.home : Array.isArray(c.pages?.home) ? ['status', ...c.pages.home.flatMap(v => { v = String(v).replace(/[+-]$/, ''); return Object.hasOwn(OLD, v) ? OLD[v] : [v]; })] : HOME; return [...new Set(l.map(String))].filter(tile); };
+const homeIds = () => { const c = S.cfg, l = Array.isArray(c.home) ? c.home : Array.isArray(c.pages?.home) ? ['status', 'crowd', ...c.pages.home.flatMap(v => { v = String(v).replace(/[+-]$/, ''); return Object.hasOwn(OLD, v) ? OLD[v] : [v]; })] : HOME; return [...new Set(l.map(String))].filter(tile); };
 async function saveHome(l) { const { pages, head, ...c } = S.cfg; c.home = l; await Sync.db.doc('config/main').set(c); S.cfg = c; }
 const body = (id, t) => { let b; try { b = t.h(); } catch (e) { console.error(id, e); b = ''; } return b || '<span class="ts">還沒有足夠的資料</span>'; };
 const cls = t => `tile${t.w === 2 ? ' all' : t.w ? ' wide' : ''}${t.tall ? ' tall' : ''}`, href = t => '#' + (typeof t.to === 'function' ? t.to() : t.to);

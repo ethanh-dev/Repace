@@ -36,7 +36,7 @@ function segNow(s) {
 const span = l => { const a = md(l[0].T), b = md(l[l.length - 1].T); return a === b ? a : `${a}–${b}`; };
 function routes(id) {
   if (id === 'new') return newSeg(); const s = id && S.segs.find(x => x.id === id); if (s) return segView(s);
-  main.innerHTML = `<div class="wrap"><div class="ptop"><h1>路段</h1></div><p class="lede">你重複跑過的路，最近和以前比有沒有變快。</p><div class="segs">${S.segs.map(g => { const b = byRun(efforts(g)), c = segNow(g); return `<a class="sg" href="#seg-${esc(g.id)}">${thumb(g)}<div><h2>${esc(g.name)}</h2>${c ? `<div class="say ${c.k === 'flat' ? '' : c.k}">${c.say}</div><p>${pc(c.va)} → ${pc(c.vb)}${c.unsure ? '，還不能確定' : ''}</p>` : `<p>跑過 ${b.length} 次，滿 6 次就能比較</p>`}</div>${spark(b.slice(-30).map(x => x.med), { inv: 1 })}</a>`; }).join('')}<a class="sg add" href="#seg-new"><i>＋</i><h2>自己加一段路</h2></a></div>${S.segs.length ? '<p class="lede" style="margin-top:12px">線往上代表變快。</p>' : ''}</div>`;
+  main.innerHTML = `<div class="wrap"><div class="ptop"><h1>路段</h1>${routeTabs('routes')}</div><p class="lede">你重複跑過的路，最近和以前比有沒有變快。</p><div class="segs">${S.segs.map(g => { const b = byRun(efforts(g)), c = segNow(g); return `<a class="sg" href="#seg-${esc(g.id)}">${thumb(g)}<div><h2>${esc(g.name)}</h2>${c ? `<div class="say ${c.k === 'flat' ? '' : c.k}">${c.say}</div><p>${pc(c.va)} → ${pc(c.vb)}${c.unsure ? '，還不能確定' : ''}</p>` : `<p>跑過 ${b.length} 次，滿 6 次就能比較</p>`}</div>${spark(b.slice(-30).map(x => x.med), { inv: 1 })}</a>`; }).join('')}<a class="sg add" href="#seg-new"><i>＋</i><h2>自己加一段路</h2></a></div>${S.segs.length ? '<p class="lede" style="margin-top:12px">線往上代表變快。</p>' : ''}</div>`;
 }
 function segView(s) {
   const ef = efforts(s), br = byRun(ef), c = segNow(s), back = '<div class="wrap"><a class="back" href="#routes">‹ 所有路段</a></div>', best = ef.length ? ef.reduce((a, b) => b.sec < a.sec ? b : a) : null, last = br[br.length - 1];
@@ -117,10 +117,10 @@ async function syncBox() {
 // ---------- 開機 ----------
 let ready = false;
 function route() {
-  if (!ready) return; hideTip(); const h = location.hash.slice(1) || 'home', [k, ...x] = h.split('-'), id = x.join('-'), tab = { seg: 'routes', run: 'runs', edit: 'home' }[k] || k;
+  if (!ready) return; hideTip(); const h = location.hash.slice(1) || 'home', [k, ...x] = h.split('-'), id = x.join('-'), tab = { seg: 'routes', run: 'runs', edit: 'home', crowd: 'routes' }[k] || k;
   document.querySelectorAll('nav a').forEach(a => a.hash.slice(1) === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (!S.runs.length && !/^(sync|settings)$/.test(k)) { main.innerHTML = '<section><div class="wrap"><h2>還沒有跑步資料</h2><p>按右上角的「同步 Garmin」就會開始抓資料。</p></div></section>'; return; }
-  ({ home, fitness: () => fitness(id), recovery: () => recovery(id), edit: editHome, routes: () => routes(), seg: () => routes(id), runs: runsView, run: () => runView(id), settings: syncView, sync: syncView }[k] || home)(); dropCharts();
+  ({ home, fitness: () => fitness(id), recovery: () => recovery(id), edit: editHome, routes: () => routes(), crowd: crowdView, seg: () => routes(id), runs: runsView, run: () => runView(id), settings: syncView, sync: syncView }[k] || home)(); dropCharts();
 }
 addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
 main.addEventListener('click', e => { const t = e.target.closest('[data-go]'); if (t) location.hash = t.dataset.go; });
@@ -130,7 +130,7 @@ let toastT; document.addEventListener('sync', () => {
   if (l && l !== t.last && !Sync.silent) { t.last = l; t.textContent = l.t;  t.hidden = false; clearTimeout(toastT); } if (!Sync.busy) { clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 6000); } syncBox();
 });
 $('#theme').onclick = () => Theme.set(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-document.addEventListener('theme', () => { if (/^#(seg-|run-)/.test(location.hash)) { const y = scrollY; route(); scrollTo(0, y); } }); // street maps keep the colours they were drawn with
+document.addEventListener('theme', () => { if (/^#(seg-|run-|crowd)/.test(location.hash)) { const y = scrollY; route(); scrollTo(0, y); } }); // street maps keep the colours they were drawn with
 $('#syncbtn').onclick = () => { Sync.silent = false; syncButton(); };
 function icon() { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#0b6fc2'; x.beginPath(); x.roundRect(10, 10, 236, 236, 52); x.fill(); x.strokeStyle = '#fff'; for (const [r, w] of [[0, 10], [22, 10], [44, 10]]) { x.lineWidth = w; x.beginPath(); x.roundRect(48 + r, 74 + r, 160 - 2 * r, 108 - 2 * r, 54 - r); x.stroke(); } return c.toDataURL('image/png'); }
 async function start() {
