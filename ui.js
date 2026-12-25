@@ -129,7 +129,7 @@ function route() {
   if (!ready) return; hideTip(); const h = location.hash.slice(1) || 'home', [k, ...x] = h.split('-'), id = x.join('-'), tab = { seg: 'routes', run: 'runs', edit: 'home', crowd: 'routes' }[k] || k;
   document.querySelectorAll('nav a').forEach(a => a.hash.slice(1) === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (!S.runs.length && !/^(sync|settings)$/.test(k)) { main.innerHTML = '<section><div class="wrap"><h2>還沒有跑步資料</h2><p>按右上角的「同步 Garmin」就會開始抓資料。</p></div></section>'; return; }
-  ({ home, fitness: () => fitness(id), recovery: () => recovery(id), edit: editHome, routes: () => routes(), crowd: crowdView, seg: () => routes(id), runs: runsView, run: () => runView(id), settings: syncView, sync: syncView }[k] || home)(); dropCharts();
+  ({ home, fitness: () => fitness(id), recovery: () => recovery(id), edit: editHome, routes: () => routes(), crowd: crowdView, weather: weatherView, seg: () => routes(id), runs: runsView, run: () => runView(id), settings: syncView, sync: syncView }[k] || home)(); dropCharts();
 }
 // going back returns to the place on the page the person left
 const Nav = { i: history.state?.i ?? 0, top: history.state?.i ?? 0, pos: {}, back: false }; history.scrollRestoration = 'manual'; if (!history.state) history.replaceState({ i: 0 }, '');
