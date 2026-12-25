@@ -3,24 +3,27 @@ name: crowd
 on:
   schedule: [{ cron: '7,27,47 0-15,21-23 * * *' }] # 05:00 to 23:59 in Taiwan
   workflow_dispatch:
-  push: { branches: [main], paths: ['.github/scripts/crowd.mjs', '.github/workflows/crowd.yml'] }
+  push: { branches: [main], paths: ['.github/scripts/*.mjs', '.github/workflows/crowd.yml'] }
 permissions: { contents: write }
 concurrency: { group: crowd, cancel-in-progress: false }
 jobs:
   crowd:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: .github/scripts }
       - name: 讀上次的資料
         run: |
           mkdir -p out
-          if git fetch -q --depth 1 origin crowd; then git show FETCH_HEAD:now.json > out/now.json && git show FETCH_HEAD:base.json > out/base.json; elif git ls-remote --exit-code origin crowd; then echo "讀不到上次的資料，先停下，避免蓋掉"; exit 1; fi
+          if git fetch -q --depth 1 origin crowd; then git show FETCH_HEAD:now.json > out/now.json && git show FETCH_HEAD:base.json > out/base.json; git show FETCH_HEAD:routes.json > out/routes.json 2>/dev/null || rm -f out/routes.json; elif git ls-remote --exit-code origin crowd; then echo "讀不到上次的資料，先停下，避免蓋掉"; exit 1; fi
       - run: node .github/scripts/crowd.mjs out
         env: { TDX_ID: '${{ secrets.TDX_ID }}', TDX_SECRET: '${{ secrets.TDX_SECRET }}' }
+      - name: 適合跑步的路段（每月更新）
+        continue-on-error: true
+        run: node .github/scripts/routes.mjs out
       - name: 存回 crowd 分支（只留最新一份）
         env: { T: '${{ github.token }}' }
         run: |
           cd out && git init -q -b crowd && git config user.name crowd-bot && git config user.email crowd-bot@users.noreply.github.com
-          git add now.json base.json && git commit -qm "人潮資料" && git push -qf "https://x-access-token:$T@github.com/${{ github.repository }}" crowd
+          git add . && git commit -qm "人潮資料" && git push -qf "https://x-access-token:$T@github.com/${{ github.repository }}" crowd
