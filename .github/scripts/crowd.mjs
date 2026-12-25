@@ -1,10 +1,10 @@
-// Collects city-wide YouBike counts and city events, and learns how busy each station usually is.
+// Collects city events and, when a TDX key is set, city-wide YouBike counts, and learns how busy each station usually is.
 // Everything here is public open data for all of Kaohsiung. Nothing about any person goes in or out.
 // usage: node crowd.mjs <folder with now.json and base.json>
 import fs from 'node:fs';
-const DIR = process.argv[2] || 'out', BIKE = process.env.BIKE_URL || 'https://openapi.kcg.gov.tw/Api/Service/Get/b4dd9c40-9027-4125-8666-06bef1756092', EVENTS = process.env.EVENT_URL || 'https://khh.travel/zh-tw/OpenData/EventNgisXML';
+const DIR = process.argv[2] || 'out', TDX = process.env.TDX_URL || 'https://tdx.transportdata.tw', { TDX_ID, TDX_SECRET } = process.env, EVENTS = process.env.EVENT_URL || 'https://khh.travel/zh-tw/OpenData/EventNgisXML';
 const T = process.env.NOW ? +new Date(process.env.NOW) : Date.now(), read = (f, d) => { try { return JSON.parse(fs.readFileSync(`${DIR}/${f}`, 'utf8')); } catch { return d; } };
-const get = async u => { for (let i = 0; ; i++) try { const r = await fetch(u, { headers: { 'user-agent': 'Mozilla/5.0 (running-dashboard; open data)' }, signal: AbortSignal.timeout(40000) }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.text(); } catch (e) { if (i > 1) throw e; await new Promise(k => setTimeout(k, 4000)); } };
+const get = async (u, o = {}) => { for (let i = 0; ; i++) try { const r = await fetch(u, { ...o, headers: { 'user-agent': 'running-dashboard (open data)', ...o.headers }, signal: AbortSignal.timeout(40000) }); if (!r.ok) throw new Error(`${new URL(u).hostname} 回應 ${r.status}`); return await r.text(); } catch (e) { if (i > 1) throw e; await new Promise(k => setTimeout(k, 4000)); } };
 const tw = t => new Date(t + 8 * 36e5), date = t => tw(t).toISOString().slice(0, 10), kind = t => { const d = tw(t).getUTCDay(); return d === 0 || d === 6 ? 1 : 0; }, hour = t => tw(t).getUTCHours();
 const metres = (a, b, c, d) => Math.hypot((a - c) * 111195, (b - d) * 102600);
 
@@ -18,19 +18,24 @@ function events(xml) {
 }
 
 const now = read('now.json', { snap: [] }), base = read('base.json', { ids: [], days: {}, c: {}, n: {} });
-const j = JSON.parse(await get(BIKE)), rows = (j.data?.retVal || j.retVal || []).filter(x => x.sno && +x.lat && +x.lng); if (rows.length < 200) throw new Error('YouBike 資料太少：' + rows.length);
-if (!now.evAt || T - now.evAt > 6 * 36e5) try { const ev = events(await get(EVENTS)); if (ev.length) { now.ev = ev; now.evAt = T; } } catch (e) { console.log('活動沒抓到，沿用上次的：', e.message); }
-const at = Object.fromEntries(base.ids.map((id, i) => [id, i])); for (const r of rows) if (!(r.sno in at)) { at[r.sno] = base.ids.length; base.ids.push(r.sno); }
-now.st = Object.fromEntries(rows.map(r => [r.sno, [+(+r.lat).toFixed(5), +(+r.lng).toFixed(5)]])); const cur = {}; for (const r of rows) if (+r.act === 1) cur[r.sno] = +r.sbi;
+if (!now.evAt || T - now.evAt > 5.5 * 36e5) try { const ev = events(await get(EVENTS)); if (ev.length) { now.ev = ev; now.evAt = T; } } catch (e) { console.log('活動沒抓到，沿用上次的：', e.message); }
+// TDX (Ministry of Transportation) needs a free member key; the city's own feed does not answer servers abroad
+async function bikes() {
+  const { access_token } = JSON.parse(await get(TDX + '/auth/realms/TDXConnect/protocol/openid-connect/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'client_credentials', client_id: TDX_ID, client_secret: TDX_SECRET }) })), H = { headers: { authorization: 'Bearer ' + access_token } }, api = p => get(`${TDX}/api/basic/v2/Bike/${p}/City/Kaohsiung?%24format=JSON`, H).then(JSON.parse);
+  if (!now.st || !now.stAt || T - now.stAt > 24 * 36e5) { now.st = Object.fromEntries((await api('Station')).filter(x => x.StationPosition?.PositionLat).map(x => [String(x.StationID), [+x.StationPosition.PositionLat.toFixed(5), +x.StationPosition.PositionLon.toFixed(5)]])); now.stAt = T; }
+  const cur = {}; for (const x of await api('Availability')) if (x.ServiceStatus === 1 && now.st[x.StationID]) cur[x.StationID] = x.AvailableRentBikes; if (Object.keys(cur).length < 200) throw new Error('YouBike 資料太少：' + Object.keys(cur).length); return cur;
+}
+const save = () => { now.t = T; fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(`${DIR}/now.json`, JSON.stringify(now)); fs.writeFileSync(`${DIR}/base.json`, JSON.stringify(base)); console.log(`${(now.ev || []).length} 個活動，${now.snap.length} 份 YouBike 快照`); };
+if (!TDX_ID || !TDX_SECRET) { console.log('還沒設定 TDX 金鑰，只收集活動'); save(); process.exit(0); }
+const cur = await bikes(), at = Object.fromEntries(base.ids.map((id, i) => [id, i])); for (const id in cur) if (!(id in at)) { at[id] = base.ids.length; base.ids.push(id); }
 
 const last = now.snap[now.snap.length - 1], gap = last ? (T - last.t) / 6e4 : 0;
 if (gap >= 8 && gap <= 50) { // bikes in or out per hour, averaged slowly so old habits fade
   const k = `${kind(T)}-${hour(T)}`, c = base.c[k] ||= [], n = base.n[k] ||= [], today = date(T), D = base.days[k] ||= { n: 0 }; if (D.last !== today) { D.last = today; D.n++; }
   const big = (now.ev || []).filter(e => e.big && e.s <= today && e.e >= today); let used = 0;
-  for (const r of rows) { const id = r.sno, i = at[id]; if (!(id in cur) || !(id in last.b)) continue; if (big.some(e => metres(+r.lat, +r.lng, e.la, e.lo) < 500)) continue; // an event is not a usual day
+  for (const id in cur) { const i = at[id]; if (!(id in last.b)) continue; if (big.some(e => metres(...now.st[id], e.la, e.lo) < 500)) continue; // an event is not a usual day
     const x = Math.abs(cur[id] - last.b[id]) / gap * 60, m = Math.min(60, (n[i] || 0) + 1); c[i] = Math.round(((c[i] || 0) + (x - (c[i] || 0)) / m) * 100) / 100; n[i] = m; used++; }
   for (let i = 0; i < base.ids.length; i++) { c[i] ??= 0; n[i] ??= 0; } console.log(`平常值 ${k}：${used} 站，第 ${D.n} 天`);
 }
-if (!last || gap >= 3) now.snap.push({ t: T, b: cur }); now.snap = now.snap.filter(s => T - s.t < 150 * 6e4 && s.t <= T); now.t = T;
-fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(`${DIR}/now.json`, JSON.stringify(now)); fs.writeFileSync(`${DIR}/base.json`, JSON.stringify(base));
-console.log(`${rows.length} 站，${(now.ev || []).length} 個活動，${now.snap.length} 份快照`);
+if (!last || gap >= 3) now.snap.push({ t: T, b: cur }); now.snap = now.snap.filter(s => T - s.t < 150 * 6e4 && s.t <= T);
+save();
