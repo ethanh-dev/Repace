@@ -1,0 +1,14 @@
+name: probe
+on: { push: { branches: [probe] } }
+permissions: { contents: write }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          mkdir o && cd o
+          t(){ echo "== $1"; curl -sS -m 40 --connect-timeout 30 -o "f$2" -w '%{http_code} %{size_download} %{time_total}\n' "$1" 2>&1; head -c 300 "f$2" 2>/dev/null; echo; }
+          { t https://openapi.kcg.gov.tw/Api/Service/Get/b4dd9c40-9027-4125-8666-06bef1756092 1
+          t https://khh.travel/zh-tw/OpenData/EventNgisXML 2
+          t https://tdx.transportdata.tw/api/basic/v2/Bike/Availability/City/Kaohsiung?%24top=3\&%24format=JSON 3; } > log.txt
+          rm -f f1 f2 f3; git init -qb probe-out; git config user.name x; git config user.email x@users.noreply.github.com; git add log.txt; git commit -qm log; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" probe-out
