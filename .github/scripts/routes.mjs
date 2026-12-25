@@ -12,7 +12,7 @@ way[leisure~"^(park|garden|nature_reserve)$"][name](${B});
 way[amenity~"^(school|university|college)$"][name](${B});
 way[leisure~"^(sports_centre|stadium)$"][name](${B});
 relation[leisure=park][name](${B}););out tags geom;`;
-let j; for (const u of OUT) try { const r = await fetch(u, { method: 'POST', body: new URLSearchParams({ data: Q }), headers: { 'user-agent': 'runlog-routes (github.com/ethanh-dev/Runlog)' }, signal: AbortSignal.timeout(200000) }); if (!r.ok) throw new Error('HTTP ' + r.status); j = await r.json(); break; } catch (e) { console.log(new URL(u).hostname, e.message); }
+let j; for (const u of OUT) try { const r = await fetch(u, { method: 'POST', body: new URLSearchParams({ data: Q }), headers: { 'user-agent': 'repace-routes (github.com/ethanh-dev/Repace)' }, signal: AbortSignal.timeout(200000) }); if (!r.ok) throw new Error('HTTP ' + r.status); j = await r.json(); break; } catch (e) { console.log(new URL(u).hostname, e.message); }
 if (!j?.elements?.length) { console.log('路段資料沒抓到，沿用舊的'); process.exit(0); }
 const metres = (a, b) => Math.hypot((a.lat - b.lat) * 111195, (a.lon - b.lon) * 102600), len = g => g.reduce((t, p, i) => t + (i ? metres(g[i - 1], p) : 0), 0);
 const areas = []; for (const e of j.elements) { const t = e.tags || {}; if (!t.name || !(t.leisure && t.leisure !== 'track' || t.amenity)) continue; for (const g of e.type === 'relation' ? (e.members || []).filter(m => m.role === 'outer' && m.geometry).map(m => m.geometry) : [e.geometry]) if (g?.length > 3) areas.push({ n: t.name, park: !t.amenity, g, a: Math.min(...g.map(p => p.lat)), b: Math.max(...g.map(p => p.lat)), c: Math.min(...g.map(p => p.lon)), d: Math.max(...g.map(p => p.lon)) }); }

@@ -1,8 +1,10 @@
-# Runlog
+# Repace
+
+**同一段路，比以前快多少。**
 
 把 Garmin Connect 的跑步紀錄變成一眼看得懂的答案：**同一段路有沒有變快、體能有沒有進步、今天適不適合跑。**
 
-網站：https://ethanh-dev.github.io/Runlog/ （個人使用，需要自己的資料和金鑰才能登入）
+網站：https://ethanh-dev.github.io/Repace/ （個人使用，需要自己的資料和金鑰才能登入）
 
 ![總覽](docs/overview.png)
 
@@ -57,7 +59,7 @@
 ```mermaid
 flowchart LR
   G[Garmin Connect] -->|GitHub Actions 抓取| P[(私人資料 repo)]
-  P -->|GitHub API，用自己的金鑰讀取| W[Runlog 網站]
+  P -->|GitHub API，用自己的金鑰讀取| W[Repace 網站]
   M[Open-Meteo 天氣] --> W
   Y[高雄 YouBike 即時車位] --> W
   E[高雄旅遊網活動、OpenStreetMap 路段] -->|GitHub Actions 整理| W

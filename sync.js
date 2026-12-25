@@ -28,7 +28,7 @@ async function askComputer() {
   try {
     await Sync.db.doc('config/ask').set({ at }); let done = false;
     for (let i = 0; i < 45 && !done; i++) { await new Promise(k => setTimeout(k, 4000)); const d = (await Sync.db.doc('config/state').get()).data() || {}; if (d.last > at) done = true; else if (i === 5 && !(d.seenAsk >= at)) break; }
-    if (done) { await loadAll(); say('同步完成', 'ok'); } else say('電腦沒有回應。請在電腦上打開「Runlog」app，再按一次。', 'bad');
+    if (done) { await loadAll(); say('同步完成', 'ok'); } else say('電腦沒有回應。請在電腦上打開「Repace」app，再按一次。', 'bad');
   } catch (e) { say('沒有送出：' + why(e), 'bad'); } finally { Sync.busy = false; document.dispatchEvent(new Event('sync')); }
 }
 let answered = '';

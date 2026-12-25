@@ -3,7 +3,7 @@
 // Sources: city events (dates only) and bikes taken from or returned to nearby YouBike stations. The runs stay on this device.
 const Crowd = {
   base: null, now: null, live: null, routes: null, err: '', at: 0,
-  DATA: `https://raw.githubusercontent.com/${/\.github\.io$/.test(location.hostname) ? location.hostname.split('.')[0] + '/' + location.pathname.split('/')[1] : 'ethanh-dev/Runlog'}/crowd/`, // follows the site when the repo is renamed
+  DATA: `https://raw.githubusercontent.com/${/\.github\.io$/.test(location.hostname) ? location.hostname.split('.')[0] + '/' + location.pathname.split('/')[1] : 'ethanh-dev/Repace'}/crowd/`, // follows the site when the repo is renamed
   BIKE: 'https://openapi.kcg.gov.tw/Api/Service/Get/b4dd9c40-9027-4125-8666-06bef1756092',
   async json(u) { const r = await fetch(u, { signal: AbortSignal.timeout(25000) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); },
   async slow() { if (Crowd.at && Date.now() - Crowd.at < 5 * 6e4) return; const n = await Crowd.json(Crowd.DATA + 'now.json'); Crowd.now = n; Crowd.at = Date.now(); if (n.snap?.length && !Crowd.base) Crowd.base = await Crowd.json(Crowd.DATA + 'base.json').catch(() => null); },
