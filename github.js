@@ -32,6 +32,14 @@
   const snap = (id, d) => ({ id, exists: d !== undefined, data: () => d, metadata: { fromCache: stale } });
   const doc = p => ({ get: async () => snap(p.split('/').pop(), D[p]), set: async d => { d = JSON.parse(JSON.stringify(d)); if (mine(p)) await write(p, d); else { D[p] = d; if (d.seen) try { localStorage.setItem(K + ':seen', d.seen); } catch { } } }, delete: async () => { if (mine(p)) await write(p, undefined); else delete D[p]; }, onSnapshot: () => () => { } });
   const collection = c => ({ limit() { return this; }, doc: i => doc(c + '/' + i), get: async () => ({ docs: Object.keys(D).filter(k => k.startsWith(c + '/')).map(k => snap(k.slice(c.length + 1), D[k])) }) });
+  // name the step that failed, so the message says what to do
+  async function reason(id) {
+    let n = ''; try { const j = (await (await gh(`/actions/runs/${id}/jobs`)).json()).jobs || []; n = j.flatMap(x => x.steps || []).find(x => x.conclusion === 'failure')?.name || ''; } catch { }
+    if (n.includes('解開')) return '還沒設定 Garmin 登入。請在電腦執行 garmin-login.bat，照指示貼上兩段內容。';
+    if (n.includes('抓 Garmin')) return 'Garmin 登入過期，或 Garmin 暫時不讓連。先等一小時再試；還是不行，就重新執行 garmin-login.bat。';
+    if (n.includes('存回')) return '資料抓到了但沒存成功，再按一次同步。';
+    return `這次沒抓成功${n ? `，停在「${n}」` : ''}。再按一次；還是不行就看資料 repo 的 Actions 頁。`;
+  }
   const wait = ms => new Promise(k => setTimeout(k, ms));
   window.PWA = {
     get cfg() { return { repo: cfg.repo, on: !!cfg.token }; }, get stale() { return stale; }, pull,
@@ -39,7 +47,7 @@
     async disconnect() { localStorage.removeItem(K); cfg = {}; D = {}; await op('readwrite', s => s.clear()); },
     async sync(say) {
       const wf = '/actions/workflows/sync.yml', recent = async () => (await (await gh(wf + '/runs?event=workflow_dispatch&per_page=5')).json()).workflow_runs || []; say('請 GitHub 去抓 Garmin 資料…'); const old = new Set((await recent()).map(x => x.id)); await gh(wf + '/dispatches', { method: 'POST', body: '{"ref":"main"}' });
-      let run = null; for (let i = 0; i < (window.PWA_TRIES || 75); i++) { await wait(window.PWA_WAIT || 4000); const r = (await recent()).filter(x => !old.has(x.id)).pop(); if (r && r.status !== run?.status) { run = r; if (r.status === 'in_progress') say('正在抓 Garmin 資料…'); } if (r?.status === 'completed') { if (r.conclusion !== 'success') throw new Error('這次沒抓成功。多半是 Garmin 登入過期或太頻繁，詳情在資料 repo 的 Actions 頁。'); await pull(); return; } } throw new Error('等太久了，稍後再打開看看。');
+      let run = null; for (let i = 0; i < (window.PWA_TRIES || 75); i++) { await wait(window.PWA_WAIT || 4000); const r = (await recent()).filter(x => !old.has(x.id)).pop(); if (r && r.status !== run?.status) { run = r; if (r.status === 'in_progress') say('正在抓 Garmin 資料…'); } if (r?.status === 'completed') { if (r.conclusion !== 'success') throw new Error(await reason(r.id)); await pull(); return; } } throw new Error('等太久了，稍後再打開看看。');
     }
   };
   window.claude = { use: async n => { if (n !== 'db' || !cfg.token) return null; await pull(); return { doc, collection }; } };
