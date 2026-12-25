@@ -1,0 +1,36 @@
+// Collects city-wide YouBike counts and city events, and learns how busy each station usually is.
+// Everything here is public open data for all of Kaohsiung. Nothing about any person goes in or out.
+// usage: node crowd.mjs <folder with now.json and base.json>
+import fs from 'node:fs';
+const DIR = process.argv[2] || 'out', BIKE = process.env.BIKE_URL || 'https://openapi.kcg.gov.tw/Api/Service/Get/b4dd9c40-9027-4125-8666-06bef1756092', EVENTS = process.env.EVENT_URL || 'https://khh.travel/zh-tw/OpenData/EventNgisXML';
+const T = process.env.NOW ? +new Date(process.env.NOW) : Date.now(), read = (f, d) => { try { return JSON.parse(fs.readFileSync(`${DIR}/${f}`, 'utf8')); } catch { return d; } };
+const get = async u => { for (let i = 0; ; i++) try { const r = await fetch(u, { headers: { 'user-agent': 'Mozilla/5.0 (running-dashboard; open data)' }, signal: AbortSignal.timeout(40000) }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.text(); } catch (e) { if (i > 1) throw e; await new Promise(k => setTimeout(k, 4000)); } };
+const tw = t => new Date(t + 8 * 36e5), date = t => tw(t).toISOString().slice(0, 10), kind = t => { const d = tw(t).getUTCDay(); return d === 0 || d === 6 ? 1 : 0; }, hour = t => tw(t).getUTCHours();
+const metres = (a, b, c, d) => Math.hypot((a - c) * 111195, (b - d) * 102600);
+
+const SMALL = /展|課程|手作|講座|打卡|好禮|優惠|徵|展覽|大飯店|導覽|工作坊/, BIG = /聖誕|耶誕|跨年|雄嗨|燈會|燈節|煙火|焰火|音樂節|演唱會|音樂會|嘉年華|市集|啤酒節|生活節|美食節|文化節|藝術節|旗津.*節|祭|遶境|馬拉松|路跑|龍舟|園遊會|廟會|花季/;
+const un = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&amp;/g, '&');
+function events(xml) {
+  const o = []; for (const m of xml.matchAll(/<Info\s([^>]*?)\/?>/g)) { const a = {}; for (const x of m[1].matchAll(/(\w+)="([^"]*)"/g)) a[x[1]] = un(x[2]); const s = (a.Start || '').slice(0, 10).replace(/\//g, '-'), e = (a.End || '').slice(0, 10).replace(/\//g, '-'), la = +a.Py, lo = +a.Px, n = (a.Name || '').trim();
+    if (!n || !/^\d{4}-\d\d-\d\d$/.test(s) || !/^\d{4}-\d\d-\d\d$/.test(e) || !(la > 22 && la < 24 && lo > 120 && lo < 121.2) || e < date(T) || s > date(T + 45 * 864e5)) continue;
+    const days = (Date.parse(e) - Date.parse(s)) / 864e5; o.push({ n: n.slice(0, 60), s, e, la, lo, at: (a.Add || '').replace(/^\D*\d+/, '').slice(0, 40), big: BIG.test(n) && !SMALL.test(n) && days < 100 ? 1 : 0 }); }
+  return o;
+}
+
+const now = read('now.json', { snap: [] }), base = read('base.json', { ids: [], days: {}, c: {}, n: {} });
+const j = JSON.parse(await get(BIKE)), rows = (j.data?.retVal || j.retVal || []).filter(x => x.sno && +x.lat && +x.lng); if (rows.length < 200) throw new Error('YouBike 資料太少：' + rows.length);
+if (!now.evAt || T - now.evAt > 6 * 36e5) try { const ev = events(await get(EVENTS)); if (ev.length) { now.ev = ev; now.evAt = T; } } catch (e) { console.log('活動沒抓到，沿用上次的：', e.message); }
+const at = Object.fromEntries(base.ids.map((id, i) => [id, i])); for (const r of rows) if (!(r.sno in at)) { at[r.sno] = base.ids.length; base.ids.push(r.sno); }
+now.st = Object.fromEntries(rows.map(r => [r.sno, [+(+r.lat).toFixed(5), +(+r.lng).toFixed(5)]])); const cur = {}; for (const r of rows) if (+r.act === 1) cur[r.sno] = +r.sbi;
+
+const last = now.snap[now.snap.length - 1], gap = last ? (T - last.t) / 6e4 : 0;
+if (gap >= 8 && gap <= 50) { // bikes in or out per hour, averaged slowly so old habits fade
+  const k = `${kind(T)}-${hour(T)}`, c = base.c[k] ||= [], n = base.n[k] ||= [], today = date(T), D = base.days[k] ||= { n: 0 }; if (D.last !== today) { D.last = today; D.n++; }
+  const big = (now.ev || []).filter(e => e.big && e.s <= today && e.e >= today); let used = 0;
+  for (const r of rows) { const id = r.sno, i = at[id]; if (!(id in cur) || !(id in last.b)) continue; if (big.some(e => metres(+r.lat, +r.lng, e.la, e.lo) < 500)) continue; // an event is not a usual day
+    const x = Math.abs(cur[id] - last.b[id]) / gap * 60, m = Math.min(60, (n[i] || 0) + 1); c[i] = Math.round(((c[i] || 0) + (x - (c[i] || 0)) / m) * 100) / 100; n[i] = m; used++; }
+  for (let i = 0; i < base.ids.length; i++) { c[i] ??= 0; n[i] ??= 0; } console.log(`平常值 ${k}：${used} 站，第 ${D.n} 天`);
+}
+if (!last || gap >= 3) now.snap.push({ t: T, b: cur }); now.snap = now.snap.filter(s => T - s.t < 150 * 6e4 && s.t <= T); now.t = T;
+fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(`${DIR}/now.json`, JSON.stringify(now)); fs.writeFileSync(`${DIR}/base.json`, JSON.stringify(base));
+console.log(`${rows.length} 站，${(now.ev || []).length} 個活動，${now.snap.length} 份快照`);
