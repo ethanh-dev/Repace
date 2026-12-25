@@ -44,8 +44,8 @@ function draw(el) {
   if (hit.some(h => h[2][3])) svg.style.cursor = 'pointer';
 }
 // Track drawing: tracks = [{la,lo,color,w,op}] in 1e-5 degrees
-function trackMap(el, tracks, { h = 300, pad = 18, box, marks = [], grad, plain, keep } = {}) {
-  if (window.streetMap && !plain) return streetMap(el, tracks, { h, box, marks, grad, keep });
+function trackMap(el, tracks, { h = 300, pad = 18, box, marks = [], grad, plain, keep, wheel } = {}) {
+  if (window.streetMap && !plain) return streetMap(el, tracks, { h, box, marks, grad, keep, wheel });
   const W = el.clientWidth || 300, pts = box || tracks; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const t of pts) for (let i = 0; i < t.la.length; i++) { a = Math.min(a, t.la[i]); b = Math.max(b, t.la[i]); c = Math.min(c, t.lo[i]); d = Math.max(d, t.lo[i]); }
   const k = Math.cos((a + b) / 2e5 * Math.PI / 180), z = Math.min((W - 2 * pad) / ((d - c) * k || 1), (h - 2 * pad) / (b - a || 1)), ox = (W - (d - c) * k * z) / 2, oy = (h - (b - a) * z) / 2, X = v => (ox + (v - c) * k * z).toFixed(1), Y = v => (oy + (b - v) * z).toFixed(1);
   const path = (t, s = 0, e = t.la.length - 1) => { let p = ''; for (let i = s; i <= e; i++) p += (i > s ? 'L' : 'M') + X(t.lo[i]) + ' ' + Y(t.la[i]); return p; };

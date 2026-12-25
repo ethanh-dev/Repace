@@ -1,10 +1,10 @@
 // Street maps (OpenStreetMap) for the PWA. The tracks still draw when there is no network.
 const css = c => { const m = /var\((--[\w-]+)\)/.exec(c || ''); if (!m) return c; const p = document.createElement('i'); p.style.color = c; document.body.append(p); const v = getComputedStyle(p).color; p.remove(); return v; };
-function streetMap(el, tracks, { h = 300, box, marks = [], grad, keep } = {}) {
+function streetMap(el, tracks, { h = 300, box, marks = [], grad, keep, wheel } = {}) {
   let m = el._map; const P = t => { const o = []; for (let i = 0; i < t.la.length; i++) o.push([t.la[i] / 1e5, t.lo[i] / 1e5]); return o; };
   if (!m) {
     el.innerHTML = ''; el.style.height = h + 'px'; el.classList.add('street'); const touch = matchMedia('(hover:none)').matches;
-    m = el._map = L.map(el, { scrollWheelZoom: false, dragging: !touch, preferCanvas: true, fadeAnimation: false, zoomAnimation: false, markerZoomAnimation: false, zoomSnap: .5, attributionControl: false }); L.control.attribution({ prefix: false }).addTo(m);
+    m = el._map = L.map(el, { scrollWheelZoom: !!wheel, minZoom: 11, wheelPxPerZoomLevel: 90, dragging: !touch, preferCanvas: true, fadeAnimation: false, zoomAnimation: false, markerZoomAnimation: false, zoomSnap: .5, attributionControl: false }); L.control.attribution({ prefix: false }).addTo(m);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(m); L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(m);
     m._own = L.layerGroup().addTo(m); streetMap.all.add(el);
     if (touch) { const b = document.createElement('button'); b.className = 'unlock'; b.type = 'button'; b.textContent = '移動地圖'; b.onclick = e => { e.stopPropagation(); const on = m.dragging.enabled(); m.dragging[on ? 'disable' : 'enable'](); b.textContent = on ? '移動地圖' : '完成'; el.classList.toggle('free', !on); }; L.DomEvent.disableClickPropagation(b); el.append(b); }
