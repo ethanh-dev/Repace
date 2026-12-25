@@ -7,7 +7,7 @@ jobs:
     steps:
       - run: |
           mkdir o && cd o
-          t(){ echo "== $1"; curl -sS -m 40 --connect-timeout 30 -o "f$2" -w '%{http_code} %{size_download} %{time_total}\n' "$1" 2>&1; head -c 300 "f$2" 2>/dev/null; echo; }
+          t(){ echo "== $1"; curl -sS -m 40 --connect-timeout 30 -o "f$2" -w '%{http_code} %{size_download} %{time_total}\n' "$1" 2>&1 || true; head -c 300 "f$2" 2>/dev/null || true; echo; }
           { t https://openapi.kcg.gov.tw/Api/Service/Get/b4dd9c40-9027-4125-8666-06bef1756092 1
           t https://khh.travel/zh-tw/OpenData/EventNgisXML 2
           t https://tdx.transportdata.tw/api/basic/v2/Bike/Availability/City/Kaohsiung?%24top=3\&%24format=JSON 3; } > log.txt
