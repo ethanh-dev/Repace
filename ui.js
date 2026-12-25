@@ -14,6 +14,8 @@ const weekSpec = w => { const p = w.slice(-26).map(x => [x.T, x.km, `<b>${x.km.t
 // one value per month from at least three runs of the same recorder; phone and watch heart rates are never mixed
 const monthNo = T => { const d = new Date(T); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
 const aeroMonths = () => memo('aeroM', () => { const m = {}; for (const x of steady()) { const w = watch(x.r), k = monthNo(x.T); ((m[k] ||= {})[w] ||= []).push(atHR(x, HR_REF)); } return Object.keys(m).map(Number).sort((a, b) => a - b).map(k => { const w = (m[k][true]?.length || 0) >= (m[k][false]?.length || 0), l = m[k][w]; if (l.length < 3) return null; const a = avg(l); return { k, w, v: med(l), n: l.length, name: `${k % 12 + 1} 月`, se: 1.25 * Math.sqrt(l.reduce((t, v) => t + (v - a) ** 2, 0) / (l.length - 1) / l.length) }; }).filter(Boolean).slice(-12); });
+// latest month against the one before, only when the same recorder measured both. u: too small to tell
+const aeroGap = () => { const m = aeroMonths(), a = m[m.length - 1], b = m[m.length - 2]; if (!b || a.w !== b.w) return null; const d = a.v - b.v; return { b, d, u: Math.abs(d) < 1.5 * Math.hypot(a.se, b.se) }; };
 function aeroSpec() {
   const M = aeroMonths(), a = M[0]?.k, z = M[M.length - 1]?.k, on = new Map(M.map(x => [x.k, x.w])), at = T => { const d = new Date(T); return monthNo(T) + (d.getUTCDate() - 15.5) / 32; }, i = M.findIndex((x, j) => j && x.w !== M[j - 1].w);
   return { h: 270, xnum: 1, inv: 1, dur: 1, fmt: mmss, label: '每個月心率 150 的配速', empty: '再跑幾次有心率的穩定跑就會出現', xmin: a - .5, xmax: z + .5, xt: M.map(x => [x.k, x.name]), split: i > 0 ? { x: (M[i].k + M[i - 1].k) / 2, text: '換手錶' } : null,
@@ -129,7 +131,10 @@ function route() {
   if (!S.runs.length && !/^(sync|settings)$/.test(k)) { main.innerHTML = '<section><div class="wrap"><h2>還沒有跑步資料</h2><p>按右上角的「同步 Garmin」就會開始抓資料。</p></div></section>'; return; }
   ({ home, fitness: () => fitness(id), recovery: () => recovery(id), edit: editHome, routes: () => routes(), crowd: crowdView, seg: () => routes(id), runs: runsView, run: () => runView(id), settings: syncView, sync: syncView }[k] || home)(); dropCharts();
 }
-addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
+// going back returns to the place on the page the person left
+const Nav = { i: history.state?.i ?? 0, top: history.state?.i ?? 0, pos: {}, back: false }; history.scrollRestoration = 'manual'; if (!history.state) history.replaceState({ i: 0 }, '');
+addEventListener('scroll', () => { if (!Nav.busy) Nav.pos[Nav.i] = scrollY; }, { passive: true });
+addEventListener('hashchange', () => { const s = history.state?.i; Nav.busy = 1; Nav.back = s != null; if (s == null) { Nav.i++; history.replaceState({ i: Nav.i }, ''); } else Nav.i = s; route(); scrollTo(0, Nav.back ? Nav.pos[Nav.i] || 0 : 0); requestAnimationFrame(() => requestAnimationFrame(() => { Nav.busy = 0; Nav.back = false; })); });
 main.addEventListener('click', e => { const t = e.target.closest('[data-go]'); if (t) location.hash = t.dataset.go; });
 document.addEventListener('data', () => { ready = true; if (location.hash.startsWith('#edit') && $('.savebar')) return; const y = scrollY; route(); scrollTo(0, y); });
 let toastT; document.addEventListener('sync', () => {
@@ -137,7 +142,7 @@ let toastT; document.addEventListener('sync', () => {
   if (l && l !== t.last && !Sync.silent) { t.last = l; t.textContent = l.t;  t.hidden = false; clearTimeout(toastT); } if (!Sync.busy) { clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 6000); } syncBox();
 });
 $('#theme').onclick = () => Theme.set(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-document.addEventListener('theme', () => { if (/^#(seg-|run-|crowd)/.test(location.hash)) { const y = scrollY; route(); scrollTo(0, y); } }); // street maps keep the colours they were drawn with
+document.addEventListener('theme', () => { main.querySelectorAll('[data-th]').forEach(b => b.setAttribute('aria-pressed', b.dataset.th === Theme.get())); if (/^#(seg-|run-|crowd)/.test(location.hash)) { const y = scrollY; route(); scrollTo(0, y); } }); // street maps keep the colours they were drawn with
 $('#syncbtn').onclick = () => { Sync.silent = false; syncButton(); };
 function icon() { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#0b6fc2'; x.beginPath(); x.roundRect(10, 10, 236, 236, 52); x.fill(); x.strokeStyle = '#fff'; for (const [r, w] of [[0, 10], [22, 10], [44, 10]]) { x.lineWidth = w; x.beginPath(); x.roundRect(48 + r, 74 + r, 160 - 2 * r, 108 - 2 * r, 54 - r); x.stroke(); } return c.toDataURL('image/png'); }
 async function start() {

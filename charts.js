@@ -2,9 +2,11 @@
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const tipEl = document.getElementById('tip');
 const showTip = (html, x, y) => { tipEl.innerHTML = html; tipEl.hidden = false; const w = tipEl.offsetWidth, h = tipEl.offsetHeight; tipEl.style.left = Math.max(8, Math.min(innerWidth - w - 8, x - w / 2)) + 'px'; tipEl.style.top = (y - h - 14 < 8 ? y + 18 : y - h - 14) + 'px'; };
-const hideTip = () => { tipEl.hidden = true; };
+const hideTip = () => { tipEl.hidden = true; for (const g of document.querySelectorAll('.ch .cur')) g.innerHTML = ''; };
+// a finger leaves the number on screen until the next tap elsewhere or a scroll
+document.addEventListener('pointerdown', e => { if (!tipEl.hidden && !e.target.closest?.('.ch svg')) hideTip(); });
 addEventListener('scroll', hideTip, { passive: true });
-function ticks(a, b, n, steps) { const raw = (b - a) / n || 1; let st = steps ? steps.find(s => s >= raw) || steps[steps.length - 1] : null; if (!st) { const p = 10 ** Math.floor(Math.log10(raw)); st = [1, 2, 5, 10].map(k => k * p).find(s => s >= raw); } const o = []; for (let v = Math.ceil(a / st) * st; v <= b + 1e-9; v += st) o.push(v); return o; }
+function ticks(a, b, n, steps) { const raw = (b - a) / n || 1; let st = steps ? steps.find(s => s >= raw) || steps[steps.length - 1] : null; if (!st) { const p = 10 ** Math.floor(Math.log10(raw)); st = [1, 2, 5, 10].map(k => k * p).find(s => s >= raw); } const o = []; for (let v = Math.ceil(a / st) * st; v <= b + 1e-9; v += st) o.push(+v.toFixed(6)); return o; }
 const TSTEP = [5, 10, 15, 30, 60, 90, 120, 180, 300, 600, 900, 1800, 3600];
 const charts = new Map(), ro = new ResizeObserver(l => { for (const e of l) { const c = charts.get(e.target); if (c && Math.abs(c.w - e.target.clientWidth) > 2) draw(e.target); } });
 /* spec: {h, label, time, inv, y0, y1, fmt, dur, xnum, xf, series:[{kind,color,pts:[[x,y,tip,id,y2]],w,r,op,dash}], ref:[{y,text}], xmin,xmax} */
@@ -36,8 +38,8 @@ function draw(el) {
   }
   el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="${esc(s.label || '')}">${o}<g class="cur"></g></svg>`;
   const svg = el.firstChild, cur = svg.lastChild; let now = null;
-  const pick = ev => { const b = svg.getBoundingClientRect(), mx = ev.clientX - b.left, my = ev.clientY - b.top; let m = null, bd = 1e9; for (const h of hit) { const d = Math.abs(h[0] - mx) + (h[1] == null || s.near === 'x' ? 0 : Math.abs(h[1] - my) * .6); if (d < bd) { bd = d; m = h; } } now = m; if (!m) return; const y = m[1] ?? Y(m[2][1]); cur.innerHTML = `<line x1="${m[0]}" x2="${m[0]}" y1="${Tp}" y2="${H - B}" class="ref"/>${bars ? '' : `<circle cx="${m[0]}" cy="${y}" r="6.5" fill="none" stroke="${m[3]}" stroke-width="2"/>`}`; showTip(m[2][2], b.left + m[0], b.top + y); };
-  svg.onpointermove = pick; svg.onpointerdown = pick; svg.onpointerleave = () => { hideTip(); cur.innerHTML = ''; };
+  const pick = ev => { if (ev.type === 'pointerdown') hideTip(); const b = svg.getBoundingClientRect(), mx = ev.clientX - b.left, my = ev.clientY - b.top; let m = null, bd = 1e9; for (const h of hit) { const d = Math.abs(h[0] - mx) + (h[1] == null || s.near === 'x' ? 0 : Math.abs(h[1] - my) * .6); if (d < bd) { bd = d; m = h; } } now = m; if (!m) return; const y = m[1] ?? Y(m[2][1]); cur.innerHTML = `<line x1="${m[0]}" x2="${m[0]}" y1="${Tp}" y2="${H - B}" class="ref"/>${bars ? '' : `<circle cx="${m[0]}" cy="${y}" r="6.5" fill="none" stroke="${m[3]}" stroke-width="2"/>`}`; showTip(m[2][2], b.left + m[0], b.top + y); };
+  svg.onpointermove = pick; svg.onpointerdown = pick; svg.onpointerleave = e => { if (e.pointerType === 'mouse') hideTip(); };
   svg.onclick = () => { if (now && now[2][3] && matchMedia('(hover:hover)').matches) { hideTip(); location.hash = now[2][3]; } };
   if (hit.some(h => h[2][3])) svg.style.cursor = 'pointer';
 }
