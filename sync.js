@@ -92,7 +92,7 @@ async function maybeRediscover(force) {
   S.state.seen = n; await Sync.db.doc('config/state').set(S.state); if (add || force) say(add ? `找到 ${add} 個新路段` : '沒有新的重複路段', 'ok'); if (add) await loadAll(); return add;
 }
 async function loadAll() {
-  const [pk, r, h, s, c, t, wx] = await Promise.all([Sync.db.collection('pack').get(), Sync.db.collection('runs').limit(1000).get(), Sync.db.collection('health').get(), Sync.db.collection('segs').get(), Sync.db.doc('config/main').get(), Sync.db.doc('config/state').get(), Sync.db.doc('config/wx').get()]);
+  const [pk, r, h, s, c, t, wx, pl] = await Promise.all([Sync.db.collection('pack').get(), Sync.db.collection('runs').limit(1000).get(), Sync.db.collection('health').get(), Sync.db.collection('segs').get(), Sync.db.doc('config/main').get(), Sync.db.doc('config/state').get(), Sync.db.doc('config/wx').get(), Sync.db.doc('config/plan').get()]);
   const all = Object.assign({}, ...pk.docs.map(d => d.data().runs || {})); for (const d of r.docs) all[d.id] = d.data(); // older runs are packed; single documents win
-  setRuns(Object.keys(all).map(id => ({ id, ...all[id] })).filter(d => d.a?.s)); S.health = Object.assign({}, ...h.docs.map(d => d.data().days || {})); S.segs = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || (b.n || 0) - (a.n || 0)); S.cfg = { ...(c.data() || {}) }; S.wx = wx.data(); S.state = { ...(t.data() || {}) }; document.dispatchEvent(new Event('data'));
+  setRuns(Object.keys(all).map(id => ({ id, ...all[id] })).filter(d => d.a?.s)); S.health = Object.assign({}, ...h.docs.map(d => d.data().days || {})); S.segs = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || (b.n || 0) - (a.n || 0)); S.cfg = { ...(c.data() || {}) }; S.wx = wx.data(); S.plan = pl.data(); S.state = { ...(t.data() || {}) }; document.dispatchEvent(new Event('data'));
 }

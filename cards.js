@@ -71,6 +71,7 @@ const goalNone = '<span class="ts">到設定填寫目標</span>';
 const TILES = {
   status: { n: '最近 4 週的體能', s: '進步、持平或變慢', g: '體能', w: 1, to: 'fitness-trend', h: () => { const s = shift(); return s ? `<h2 class="${s[0] === 'flat' ? '' : s[0]}">${s[1]}</h2><p>${s[2]}</p>` : ''; } },
   last: { n: '上一次跑步', s: '數據和講評', g: '跑步', w: 1, tall: 1, to: () => { const l = jog(); return l.length ? go(l[l.length - 1]) : 'runs'; }, h: () => { const l = jog(), r = l[l.length - 1]; if (!r) return ''; const a = r.a, s = story(r); return `<h2>${esc(a.n || '跑步')}</h2><p>${esc(a.s.slice(0, 16))}</p><div class="trow">${fig(kmf(r), 'km', '距離')}${a.D > 100 ? fig(pc((a.mv || a.du) / a.D * 1000), '', '配速') : ''}${a.hr ? fig(Math.round(a.hr), '', '心率') : ''}</div>${s ? `<p style="margin-top:10px"><span class="tag ${s.k}">${s.tag}</span></p><p class="say">${esc(s.text)}</p>` : ''}`; } },
+  plan: { n: '下一堂課', s: 'Garmin Coach 排的課', g: '跑步', to: 'plan', h: () => planTile() },
   week: { n: '本週跑量', s: '離每週目標還差多少', g: '跑步', to: 'fitness-weekkm', h: () => { const w = weeks(), x = w[w.length - 1], t = S.cfg.goals?.weekly || 30, k = x?.km || 0; return num(k.toFixed(1), 'km', k >= t ? `目標 ${t}，已達成` : `目標 ${t}，還差 ${(t - k).toFixed(1)}`, k >= t ? 'good' : '', meter(k / t)); } },
   weekkm: { n: '每週跑量', s: '近 12 週的長條圖', g: '跑步', w: 1, to: 'fitness-weekkm', h: () => { const w = weeks().slice(-12); return w.length ? num(avg(w.slice(-5, -1).map(x => x.km))?.toFixed(1) ?? '–', 'km', '前 4 週平均', '', spark(w.map(x => x.km), { bar: 1 })) : ''; } },
   month: { n: '本月跑量', s: '和上個月比', g: '跑步', to: 'fitness-month', h: () => { const d = new Date(todayT()), y = d.getUTCFullYear(), m = d.getUTCMonth(), K = i => iso(Date.UTC(y, m - i, 1)).slice(0, 7), v = [5, 4, 3, 2, 1, 0].map(i => jog().filter(r => r.a.s.startsWith(K(i))).reduce((a, r) => a + r.a.D / 1000, 0)); return num(v[5].toFixed(1), 'km', `上個月 ${v[4].toFixed(1)}`, '', spark(v, { bar: 1 })); } },
@@ -97,7 +98,7 @@ const TILES = {
   steps: { n: '步數', s: '每天走多少', g: '恢復', to: 'recovery-steps', h: daily('steps', '步', { f: v => Math.round(v).toLocaleString(), bar: 1, full: 1 }) },
 };
 const tile = id => { id = String(id); if (Object.hasOwn(TILES, id)) return TILES[id]; const s = id.startsWith('seg:') && S.segs.find(x => x.id === id.slice(4)); return s ? { n: s.name, s: '以前和現在比', g: '路段', to: 'seg-' + s.id, h: () => { const c = segNow(s), b = byRun(efforts(s)); return b.length ? num(pc(c ? c.vb : b[b.length - 1].med), '', c ? c.short : '次數還不夠比較', c?.k === 'flat' ? '' : c?.k, spark(b.slice(-20).map(x => x.med), { inv: 1 })) : ''; } } : null; };
-const HOME = ['status', 'last', 'week', 'weather', 'crowd', 'aero', 'load', 'sleep', 'hrv', 'vo2'];
+const HOME = ['status', 'last', 'plan', 'week', 'weather', 'crowd', 'aero', 'load', 'sleep', 'hrv', 'vo2'];
 // layouts saved before the tiles existed
 const OLD = { goals: ['week', 'long', 'easy'], notes: ['load', 'sleep', 'hrv'], trend: ['status'], change: [], sessions: [] };
 const homeIds = () => { const c = S.cfg, l = Array.isArray(c.home) ? c.home : Array.isArray(c.pages?.home) ? ['status', 'weather', 'crowd', ...c.pages.home.flatMap(v => { v = String(v).replace(/[+-]$/, ''); return Object.hasOwn(OLD, v) ? OLD[v] : [v]; })] : HOME; return [...new Set(l.map(String))].filter(tile); };

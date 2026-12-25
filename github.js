@@ -18,7 +18,7 @@
     try { list = (await (await gh('/contents/data')).json()).filter(f => f.name.endsWith('.json')).map(f => ({ n: f.name, sha: f.sha })); await save('list', list); }
     catch (e) { if (!e.offline) throw e; list = await load('list'); if (!list) throw e; stale = true; }
     await Promise.all(list.map(async f => { const c = await load('f:' + f.n); if (c && c.sha === f.sha) { files[f.n] = c.d; return; } if (stale) { if (c) files[f.n] = c.d; return; } const d = await (await gh('/contents/data/' + f.n, { headers: { Accept: 'application/vnd.github.raw+json' } })).json(); files[f.n] = d; await save('f:' + f.n, { sha: f.sha, d }); }));
-    const N = {}; for (const n in files) { if (n.startsWith('runs-')) N['pack/' + n.slice(5, -5)] = { runs: files[n] }; else if (n === 'health.json') for (const d in files[n]) (N['health/' + d.slice(0, 7)] ||= { days: {} }).days[d] = files[n][d]; else if (n === 'user.json' || n === 'state.json') Object.assign(N, files[n]); }
+    const N = {}; for (const n in files) { if (n.startsWith('runs-')) N['pack/' + n.slice(5, -5)] = { runs: files[n] }; else if (n === 'health.json') for (const d in files[n]) (N['health/' + d.slice(0, 7)] ||= { days: {} }).days[d] = files[n][d]; else if (n === 'plan.json') N['config/plan'] = files[n]; else if (n === 'user.json' || n === 'state.json') Object.assign(N, files[n]); }
     let seen; try { seen = +localStorage.getItem(K + ':seen') || 0; } catch { } if (N['config/state']) N['config/state'].seen = seen; D = N; userSha = list.find(f => f.n === 'user.json')?.sha || null;
   }
   // settings and segments live in user.json, which only this app writes
