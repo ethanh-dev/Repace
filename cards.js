@@ -98,7 +98,7 @@ const TILES = {
   steps: { n: '步數', s: '每天走多少', g: '恢復', to: 'recovery-steps', h: daily('steps', '步', { f: v => Math.round(v).toLocaleString(), bar: 1, full: 1 }) },
 };
 const tile = id => { id = String(id); if (Object.hasOwn(TILES, id)) return TILES[id]; const s = id.startsWith('seg:') && S.segs.find(x => x.id === id.slice(4)); return s ? { n: s.name, s: '以前和現在比', g: '路段', to: 'seg-' + s.id, h: () => { const c = segNow(s), b = byRun(efforts(s)); return b.length ? num(pc(c ? c.vb : b[b.length - 1].med), '', c ? c.short : '次數還不夠比較', c?.k === 'flat' ? '' : c?.k, spark(b.slice(-20).map(x => x.med), { inv: 1 })) : ''; } } : null; };
-const HOME = ['status', 'last', 'plan', 'week', 'weather', 'crowd', 'aero', 'load', 'sleep', 'hrv', 'vo2'];
+const HOME = ['status', 'last', 'plan', 'ready', 'week', 'weather', 'crowd', 'aero', 'load', 'sleep', 'hrv', 'vo2'];
 // layouts saved before the tiles existed
 const OLD = { goals: ['week', 'long', 'easy'], notes: ['load', 'sleep', 'hrv'], trend: ['status'], change: [], sessions: [] };
 const homeIds = () => { const c = S.cfg, l = Array.isArray(c.home) ? c.home : Array.isArray(c.pages?.home) ? ['status', 'weather', 'crowd', ...c.pages.home.flatMap(v => { v = String(v).replace(/[+-]$/, ''); return Object.hasOwn(OLD, v) ? OLD[v] : [v]; })] : HOME; return [...new Set(l.map(String))].filter(tile); };
