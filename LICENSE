@@ -1,0 +1,23 @@
+Copyright (c) 2026 ethanh-dev. All rights reserved.
+版權所有 (c) 2026 ethanh-dev，保留所有權利。
+
+中文
+
+本專案公開是為了讓網站能夠運作，不代表開放原始碼，也沒有授權任何人使用。
+未經書面同意，不得複製、修改、散布、重新架設、販售本專案的程式與介面設計，
+或將其用於其他專案。
+GitHub 服務條款允許的瀏覽與在 GitHub 上 fork，不受本聲明影響。
+第三方元件與資料依其各自的授權，見 THIRD-PARTY.md。
+想使用本專案，請先在這個 repo 開 issue 詢問。
+
+English
+
+This repository is public only so that the website can run. It is not open
+source and no license is granted. Without prior written permission you may not
+copy, modify, distribute, re-host, sell, or reuse its code or interface design.
+Rights granted to other users by the GitHub Terms of Service, such as viewing
+and forking on GitHub, are not affected.
+Third-party components and data remain under their own licenses; see
+THIRD-PARTY.md. To ask for permission, please open an issue in this repository.
+
+The software is provided "as is", without warranty of any kind.

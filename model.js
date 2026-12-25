@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 ethanh-dev. All rights reserved. See LICENSE. */
 // Everything computed from the stored runs and health days. No drawing here.
 const E = RunEngine, DAY = 864e5;
 const S = { runs: [], health: {}, segs: [], cfg: {}, state: {} };

@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 ethanh-dev. All rights reserved. See LICENSE. */
 // Street maps (OpenStreetMap) for the PWA. The tracks still draw when there is no network.
 const css = c => { const m = /var\((--[\w-]+)\)/.exec(c || ''); if (!m) return c; const p = document.createElement('i'); p.style.color = c; document.body.append(p); const v = getComputedStyle(p).color; p.remove(); return v; };
 function streetMap(el, tracks, { h = 300, box, marks = [], grad, keep, wheel } = {}) {

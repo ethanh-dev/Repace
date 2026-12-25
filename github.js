@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 ethanh-dev. All rights reserved. See LICENSE. */
 // PWA storage. Reads the private data repository through GitHub's API, keeps a copy on the phone, and starts the sync job.
 // It offers the same db calls the pages already use, so the rest of the app does not know the difference.
 (() => {

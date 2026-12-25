@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 ethanh-dev. All rights reserved. See LICENSE. */
 // ---------- 人潮：how crowded the usual routes probably are right now ----------
 // Sources: city events (dates only) and bikes taken from or returned to nearby YouBike stations. The runs stay on this device.
 const Crowd = {

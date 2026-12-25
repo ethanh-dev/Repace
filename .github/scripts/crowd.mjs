@@ -1,3 +1,4 @@
+// Copyright (c) 2026 ethanh-dev. All rights reserved. See LICENSE.
 // Collects city events and, when a TDX key is set, city-wide YouBike counts, and learns how busy each station usually is.
 // Everything here is public open data for all of Kaohsiung. Nothing about any person goes in or out.
 // usage: node crowd.mjs <folder with now.json and base.json>

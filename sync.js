@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 ethanh-dev. All rights reserved. See LICENSE. */
 // Talks to the local Garmin server through the Claude desktop app and stores results in the page's database.
 const HOST = 'host:garmin', FOLDER = '~/garmin-data/activities/';
 const Sync = { mcp: null, db: null, desk: null, busy: false, log: [], hostOk: null, last: null };

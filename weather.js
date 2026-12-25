@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 ethanh-dev. All rights reserved. See LICENSE. */
 // ---------- 天氣：the next seven days hour by hour, and when it suits running ----------
 // Open-Meteo forecast. Only a position rounded to about 10 km is sent, never a route.
 const Wx = {

@@ -1,5 +1,6 @@
+/* Copyright (c) 2026 ethanh-dev. All rights reserved. See LICENSE. */
 // Keeps the app itself on the phone. Data is cached separately, never here.
-const V = 'run-0d57a2f275', FILES = ["./", "cards.js", "charts.js", "crowd.js", "engine.js", "github.js", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable.png", "icon.svg", "index.html", "leaflet.css", "leaflet.js", "manifest.webmanifest", "maps.js", "model.js", "style.css", "sync.js", "theme.js", "ui.js", "weather.js", "worker.js"];
+const V = 'run-33fcf9bf22', FILES = ["./", "cards.js", "charts.js", "crowd.js", "engine.js", "github.js", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable.png", "icon.svg", "index.html", "leaflet.css", "leaflet.js", "manifest.webmanifest", "maps.js", "model.js", "style.css", "sync.js", "theme.js", "ui.js", "weather.js", "worker.js"];
 addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => skipWaiting())));
 addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('run-') && x !== V && x !== 'run-fonts').map(x => caches.delete(x)))).then(() => clients.claim())));
 addEventListener('fetch', e => {

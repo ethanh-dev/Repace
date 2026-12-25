@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 ethanh-dev. All rights reserved. See LICENSE. */
 /* ---- colours ---- */
 :root{color-scheme:light;--page:#f2f4f7;--card:#fff;--edge:#e1e5ea;--ink:#1a1d21;--mute:#59616c;--line:#e6e9ed;--soft:#eef1f5;--a:#0b6fc2;--on:#fff;--b:#d4570a;--hr:#cf2e4b;--sl:#5a55c9;--good:#17753a;--warn:#b87400;--bad:#b3420a;--num:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang TC","Microsoft JhengHei",sans-serif}
 :root[data-theme=dark]{color-scheme:dark;--page:#111317;--card:#1c1f24;--edge:#2b3037;--ink:#f2f4f6;--mute:#a8b0ba;--line:#2f353d;--soft:#282d34;--a:#4aa0ee;--on:#0b1a28;--b:#e07b30;--hr:#f0687f;--sl:#9a95f2;--good:#5cc684;--warn:#f0c04a;--bad:#f0a05c}
@@ -94,3 +95,4 @@ th,td{padding-inline:5px}.hide{display:none}.form{grid-template-columns:repeat(2
 .wt small{display:block;font-size:13px;line-height:1.3;color:var(--mute);font-weight:400}.wt tr.bst{background:color-mix(in srgb,var(--a) 12%,var(--card))}.lv2.good{color:var(--good)}.lv2.warm{color:var(--warn)}.lv2.hot{color:var(--hr)}
 @media(max-width:860px) and (min-width:701px){nav a{padding:0 9px}nav svg{display:none}}
 @media(max-width:700px){.wr{grid-template-columns:44px minmax(0,1fr) 62px;gap:8px}.cells{gap:1px}.cells i{height:24px;border-radius:2px}.wt th{white-space:normal}.wt td,.wt th{padding-inline:3px}}
+.foot{margin-top:22px;font-size:14px;color:var(--mute)}

@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 ethanh-dev. All rights reserved. See LICENSE. */
 // Runs before the page draws, so the wrong colours never flash. Light unless the person picks another.
 const Theme = {
   get: () => { try { return localStorage.getItem('run-theme') || 'light'; } catch { return 'light'; } },

@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 ethanh-dev. All rights reserved. See LICENSE. */
 // Finds repeated laps and stretches off the main thread.
 importScripts('engine.js');
 onmessage = e => {

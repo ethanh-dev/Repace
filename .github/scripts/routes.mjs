@@ -1,3 +1,4 @@
+// Copyright (c) 2026 ethanh-dev. All rights reserved. See LICENSE.
 // All places in Kaohsiung that suit running, from OpenStreetMap: park paths, riverside and cycle paths, running tracks.
 // usage: node routes.mjs <folder>. Rebuilt about once a month; a failure keeps the old file.
 import fs from 'node:fs';

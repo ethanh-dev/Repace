@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 ethanh-dev. All rights reserved. See LICENSE. */
 // CARDS: the full charts on 體能 and 恢復. Those two pages are fixed.
 // n: name, w: full width, h: html, d: draw charts inside the card
 const TINT = [32, 64].map(p => `color-mix(in srgb,var(--a) ${p}%,var(--card))`).concat('var(--a)');

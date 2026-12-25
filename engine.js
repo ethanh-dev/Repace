@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 ethanh-dev. All rights reserved. See LICENSE. */
 // Pure functions: parsing Garmin files, compacting tracks, matching segments, fitness maths.
 (function (root) {
   const R = 6371000, rad = Math.PI / 180;
