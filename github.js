@@ -46,9 +46,21 @@
     get cfg() { return { repo: cfg.repo, on: !!cfg.token }; }, get stale() { return stale; }, pull,
     async connect(repo, token) { const old = cfg; cfg = { repo: repo.trim().replace(/^https:\/\/github\.com\//, '').replace(/\/$/, ''), token: token.trim() }; try { await pull(); localStorage.setItem(K, JSON.stringify(cfg)); } catch (e) { cfg = old; throw e; } },
     async disconnect() { localStorage.removeItem(K); cfg = {}; D = {}; await op('readwrite', s => s.clear()); },
-    async sync(say) {
-      const wf = '/actions/workflows/sync.yml', recent = async () => (await (await gh(wf + '/runs?event=workflow_dispatch&per_page=5')).json()).workflow_runs || []; say('請 GitHub 去抓 Garmin 資料…'); const old = new Set((await recent()).map(x => x.id)); await gh(wf + '/dispatches', { method: 'POST', body: '{"ref":"main"}' });
-      let run = null; for (let i = 0; i < (window.PWA_TRIES || 75); i++) { await wait(window.PWA_WAIT || 4000); const r = (await recent()).filter(x => !old.has(x.id)).pop(); if (r && r.status !== run?.status) { run = r; if (r.status === 'in_progress') say('正在抓 Garmin 資料…'); } if (r?.status === 'completed') { if (r.conclusion !== 'success') throw new Error(await reason(r.id)); await pull(); return; } } throw new Error('等太久了，稍後再打開看看。');
+    // Starts the job, or joins one that is already on its way. Shows the data the moment it is saved, without waiting for GitHub to tidy up.
+    async sync(say, auto) {
+      const wf = '/actions/workflows/sync.yml', runs = async () => (await (await gh(wf + '/runs?per_page=6')).json()).workflow_runs || [], head = async () => { try { return (await (await gh('/git/ref/heads/main')).json()).object?.sha; } catch { return null; } }, last = () => D['config/state']?.last;
+      say('正在同步…'); const [l, h0] = await Promise.all([runs(), head()]), was = last(), old = new Set(l.map(x => x.id)); let lock = 0; try { lock = +localStorage.getItem(K + ':go') || 0; } catch { }
+      let run = l.find(x => x.status !== 'completed' && (auto || Date.now() - Date.parse(x.created_at) < 15e3)) || null;
+      const go = async () => { try { localStorage.setItem(K + ':go', Date.now()); } catch { } await gh(wf + '/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main', ...(auto ? { inputs: { auto: 'app' } } : {}) }) }); }, done = v => { try { localStorage.removeItem(K + ':go'); } catch { } return v; };
+      let sent = !!run || Date.now() - lock > 5e3; if (!run && sent) await go(); // another tab pressed a moment ago: wait for its run, and only start one if none turns up
+      let id = run?.id, told = 0;
+      for (let i = 0; i < (window.PWA_TRIES || 200); i++) {
+        await wait(window.PWA_WAIT || 1500); const [q, h] = await Promise.all([runs(), head()]), r = q.find(x => x.id === id) || q.filter(x => !old.has(x.id)).pop(); id = r?.id; if (!r && !sent && i === 5) { sent = true; await go(); }
+        if (r?.status === 'in_progress' && !told++) say('正在抓 Garmin 資料…');
+        if (h && h0 && h !== h0 && r) { await pull(); if (last() !== was) return done(true); }
+        if (r?.status === 'completed') { done(); if (r.conclusion !== 'success') throw new Error(await reason(r.id)); await pull(); return last() !== was; }
+      }
+      throw new Error('等太久了，稍後再打開看看。');
     }
   };
   window.claude = { use: async n => { if (n !== 'db' || !cfg.token) return null; await pull(); return { doc, collection }; } };

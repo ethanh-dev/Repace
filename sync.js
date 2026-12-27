@@ -17,10 +17,18 @@ const localToday = () => iso(todayT());
 
 async function fromDisk(path) { const u = await Sync.desk.fs.readFile(path); return E.trackFromZip(u instanceof Uint8Array ? u : new Uint8Array(u)); }
 // The button. On the computer it pulls from Garmin; anywhere else it asks the computer to do it.
-async function syncPwa() {
+// On its own when the site is opened or comes back to the front: first what another device or the schedule already saved, then a check with Garmin.
+// Remembered between visits, because every check uses a minute of GitHub's free time.
+const AUTO = 10 * 6e4;
+async function autoPwa(gap = AUTO) {
+  if (!window.PWA || !PWA.cfg.on || !Sync.db || Sync.busy || document.hidden || !navigator.onLine) return; let at = 0; try { at = +localStorage.getItem('run-pwa:auto') || 0; } catch { }
+  const now = Date.now(); if (now - at < gap || now - Date.parse(S.state.last || 0) < gap) return; try { localStorage.setItem('run-pwa:auto', now); } catch { return; }
+  Sync.silent = true; await syncPwa(true); Sync.silent = false;
+}
+async function syncPwa(auto) {
   Sync.busy = true; const n = S.runs.length;
-  try { await PWA.sync(say); await loadAll(); const d = S.runs.length - n; say(d > 0 ? `完成：新增 ${d} 筆活動` : '已是最新，沒有新的活動', 'ok'); if (d > 0) await maybeRediscover(); }
-  catch (e) { say(e.message, 'bad'); } finally { Sync.busy = false; document.dispatchEvent(new Event('sync')); }
+  try { const fresh = await PWA.sync(say, auto); if (fresh || !auto) await loadAll(); const d = S.runs.length - n; if (auto && d > 0) Sync.silent = false; say(d > 0 ? `新增 ${d} 筆活動` : '已是最新，沒有新的活動', 'ok'); if (d > 0) await maybeRediscover(); }
+  catch (e) { if (auto && !e.offline && !/^GitHub 回應/.test(e.message)) Sync.silent = false; say(e.message, 'bad'); } finally { Sync.busy = false; document.dispatchEvent(new Event('sync')); }
 }
 async function syncButton() { if (Sync.busy) return; if (window.PWA) { if (!Sync.db) { location.hash = 'settings'; return; } return syncPwa(); } if (!Sync.db) { say('還沒連上資料庫，請稍等再按。', 'bad'); return; } if (Sync.mcp && Sync.hostOk !== false) await syncNow(); else await askComputer(); }
 async function askComputer() {
