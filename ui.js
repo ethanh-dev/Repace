@@ -11,7 +11,7 @@ function verdict(t, unit) { if (!t) return ['flat', '資料還不夠', '至少�
 // ---------- 總覽 ----------
 const noteLi = i => `<li><span class="tag ${i.k}">${i.g}</span><b>${i.t}</b><p>${i.p}</p></li>`;
 const chips = F => F.length ? `<ul class="chips">${F.map(f => `<li class="${f.k}">${esc(f.t)}</li>`).join('')}</ul>` : '';
-const weekSpec = w => { const p = w.slice(-26).map(x => [x.T, x.km, `<b>${x.km.toFixed(1)} km</b><br>${md(x.T)} 起的一週，${x.n} 次<br>最長 ${x.long.toFixed(1)} km`]); return { h: 240, label: '每週跑量', fmt: v => Math.round(v), series: [{ kind: 'bar', op: .5, pts: p.slice(0, -1) }, { kind: 'bar', pts: p.slice(-1) }] }; };
+const weekSpec = w => { const p = w.slice(-26).map(x => [x.T, x.km, `<b>${x.km.toFixed(1)} km</b>，${hrs(x.sec)}<br>${md(x.T)} 起的一週，${x.n} 次<br>最長 ${x.long.toFixed(1)} km`]); return { h: 240, label: '每週跑量', fmt: v => Math.round(v), series: [{ kind: 'bar', op: .5, pts: p.slice(0, -1) }, { kind: 'bar', pts: p.slice(-1) }] }; };
 // one value per month from at least three runs of the same recorder; phone and watch heart rates are never mixed
 const monthNo = T => { const d = new Date(T); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
 const aeroMonths = () => memo('aeroM', () => { const m = {}; for (const x of steady()) { const w = watch(x.r), k = monthNo(x.T); ((m[k] ||= {})[w] ||= []).push(atHR(x, HR_REF)); } return Object.keys(m).map(Number).sort((a, b) => a - b).map(k => { const w = (m[k][true]?.length || 0) >= (m[k][false]?.length || 0), l = m[k][w]; if (l.length < 3) return null; const a = avg(l); return { k, w, v: med(l), n: l.length, name: `${k % 12 + 1} 月`, se: 1.25 * Math.sqrt(l.reduce((t, v) => t + (v - a) ** 2, 0) / (l.length - 1) / l.length) }; }).filter(Boolean).slice(-12); });

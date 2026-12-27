@@ -62,7 +62,7 @@ const mon = t => t - ((new Date(t).getUTCDay() + 6) % 7) * DAY;
 // time spent easy / steady / hard, split at 89% and 95% of the lactate threshold heart rate
 const LT = () => S.cfg.lthr || 174, CUT = () => [Math.round(LT() * .89), Math.round(LT() * .95)];
 function levels(r) { const z = [0, 0, 0], t = r.tr, [a, b] = CUT(); if (!t || !t.h) return z; for (let i = 1; i < t.n; i++) if (t.h[i] >= 60) z[t.h[i] < a ? 0 : t.h[i] < b ? 1 : 2] += Math.min(30, t.t[i] - t.t[i - 1]); return z; }
-const weeks = () => memo('weeks', () => { const o = []; if (!jog().length) return o; const m = {}, nw = () => ({ km: 0, n: 0, z: [0, 0, 0], long: 0 }); for (const r of jog()) { const w = m[mon(r.T)] ||= nw(), k = (r.a.D || 0) / 1000; w.km += k; w.n++; w.long = Math.max(w.long, k); levels(r).forEach((v, i) => w.z[i] += v); } for (let t = mon(jog()[0].T); t <= mon(todayT()); t += 7 * DAY) o.push({ T: t, ...(m[t] || nw()) }); return o; });
+const weeks = () => memo('weeks', () => { const o = []; if (!jog().length) return o; const m = {}, nw = () => ({ km: 0, sec: 0, n: 0, z: [0, 0, 0], long: 0 }); for (const r of jog()) { const w = m[mon(r.T)] ||= nw(), k = (r.a.D || 0) / 1000; w.km += k; w.sec += r.a.du || 0; w.n++; w.long = Math.max(w.long, k); levels(r).forEach((v, i) => w.z[i] += v); } for (let t = mon(jog()[0].T); t <= mon(todayT()); t += 7 * DAY) o.push({ T: t, ...(m[t] || nw()) }); return o; });
 // second half vs first half, speed per heartbeat
 function drift(r) { const t = r.tr; if (!t || !t.h || t.d[t.n - 1] < 7000) return null; let s = 0; while (t.d[s] < 1000) s++; const H = (t.d[s] + t.d[t.n - 1]) / 2; let m = s; while (t.d[m] < H) m++; const a = E.effort(t, s, m), b = E.effort(t, m, t.n - 1); return a.hr && b.hr ? { p: (1 - (1 / b.pace / b.hr) / (1 / a.pace / a.hr)) * 100, a, b } : null; }
 // quality sessions: merge back-to-back work laps into repetitions
@@ -106,3 +106,6 @@ const HR_REF = 150;
 const hdays = () => memo('hd', () => { const n = iso(todayT()); return Object.keys(S.health).sort().map(d => { const h = { d, T: day(d), ...S.health[d] }; if (d === n) delete h.bh; return h; }); }); // today's body battery is still moving
 const lastN = (k, n, off = 0) => { const e = todayT() - off * DAY; return hdays().filter(h => h[k] != null && h.T > e - n * DAY && h.T <= e).map(h => h[k]); };
 const vo2 = () => memo('vo2', () => jog().filter(r => r.a.vo2).map(r => ({ T: r.T, v: r.a.vo2, r })));
+
+// seconds as 3 時 48 分
+const hrs = s => { const m = Math.round(s / 60), h = Math.floor(m / 60); return h ? `${h} 時 ${m % 60} 分` : `${m} 分`; };
