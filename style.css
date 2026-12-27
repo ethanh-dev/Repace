@@ -116,9 +116,3 @@ th,td{padding-inline:5px}.hide{display:none}.form{grid-template-columns:repeat(2
 .rng{position:relative;height:10px;border-radius:5px;background:var(--soft);margin-top:4px}.rng s{position:absolute;top:0;bottom:0;border-radius:5px;background:color-mix(in srgb,var(--a) 34%,var(--card))}.rng i{position:absolute;top:-4px;width:4px;height:18px;margin-left:-2px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px var(--card)}
 .tv.good{color:var(--good)}.tv.bad{color:var(--bad)}
 @media(max-width:700px){.stats.s4{grid-template-columns:repeat(2,minmax(0,1fr))}}
-
-/* ---- shoes ---- */
-.shoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin-top:14px}.shoe .big{font:700 30px/1.2 var(--num);font-variant-numeric:tabular-nums}.shoe h3{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin:0;overflow-wrap:anywhere}.shoe h3 .tag{white-space:nowrap}.shoe .meter{margin:8px 0}.shf{margin-top:12px}.shf .form{grid-template-columns:repeat(2,minmax(0,1fr))}
-.worn .meter>*{background:var(--bad)}.shl{display:grid;gap:10px;margin-top:4px;width:100%}.shl p{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin:0}.shl p b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.shl p span{white-space:nowrap;color:var(--mute);font-variant-numeric:tabular-nums}.shl p span.bad{color:var(--bad);font-weight:700}.shl .meter{margin-top:4px}
-.shn{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:10px;padding:0 14px;border-radius:10px;background:var(--card);text-decoration:none}.rs{margin-top:12px}.rs label{font-size:15px;color:var(--mute)}
-@media(max-width:700px){.shl p{flex-wrap:wrap;gap:0 10px}.shl p b{max-width:100%}}@media(max-width:360px){.shl p b{white-space:normal;flex-basis:100%}}
