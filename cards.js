@@ -75,7 +75,7 @@ const TILES = {
   week: { n: '本週跑量', s: '離每週目標還差多少', g: '跑步', to: 'fitness-weekkm', h: () => { const w = weeks(), x = w[w.length - 1], t = S.cfg.goals?.weekly || 30, k = x?.km || 0; return num(k.toFixed(1), 'km', k >= t ? `目標 ${t}，已達成` : `目標 ${t}，還差 ${(t - k).toFixed(1)}`, k >= t ? 'good' : '', meter(k / t)); } },
   weekkm: { n: '每週跑量', s: '近 12 週的長條圖', g: '跑步', w: 1, to: 'fitness-weekkm', h: () => { const w = weeks().slice(-12); return w.length ? num(avg(w.slice(-5, -1).map(x => x.km))?.toFixed(1) ?? '–', 'km', '前 4 週平均', '', spark(w.map(x => x.km), { bar: 1 })) : ''; } },
   month: { n: '本月跑量', s: '和上個月比', g: '跑步', to: 'fitness-month', h: () => { const d = new Date(todayT()), y = d.getUTCFullYear(), m = d.getUTCMonth(), K = i => iso(Date.UTC(y, m - i, 1)).slice(0, 7), v = [5, 4, 3, 2, 1, 0].map(i => jog().filter(r => r.a.s.startsWith(K(i))).reduce((a, r) => a + r.a.D / 1000, 0)); return num(v[5].toFixed(1), 'km', `上個月 ${v[4].toFixed(1)}`, '', spark(v, { bar: 1 })); } },
-  weather: { n: '適合跑步的時間', s: '接下來 24 小時的天氣', g: '跑步', to: 'weather', h: () => weatherTile() },
+  weather: { n: '天氣', s: '現在和接下來 24 小時', g: '跑步', to: 'weather', h: () => weatherTile() },
   crowd: { n: '現在的人潮', s: '常跑的路段人多不多', g: '路段', to: 'crowd', h: () => crowdTile() },
   recent: { n: '最近 5 次跑步', s: '點一下看詳情', g: '跑步', w: 2, to: 'runs', h: () => jog().length ? runRows([...jog()].reverse().slice(0, 5)) : '' },
   calendar: { n: '跑步月曆', s: '哪天有跑、跑多遠', g: '跑步', w: 2, to: 'runs', h: () => jog().length ? '<div class="scroll ch x"></div>' : '', d: r => calendar(X(r)) },
