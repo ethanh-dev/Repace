@@ -6,6 +6,7 @@ const day = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)), 
 const todayT = () => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
 const med = a => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; }, avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 const mmss = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), q = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${q}` : `${m}:${q}`; };
+const wkd = t => '週' + '日一二三四五六'[new Date(typeof t === 'string' ? day(t) : t).getUTCDay()], wkt = t => `<span class="wkd">${wkd(t)}</span>`;
 const md = t => { const d = new Date(t); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
 const isRun = r => /running/.test(r.a.ty || ''), watch = r => r.a.man === 'GARMIN';
 const HARD = /VO2MAX|ANAEROBIC|SPEED/;
